@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>지역 날씨 조회</title>
+  <meta name="description" content="지역을 선택하면 현재 날씨를 보여주는 간단한 웹앱">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>🌤️ 지역 날씨 조회</h1>
+      <p class="subtitle">지역을 선택하면 현재 날씨를 알려드려요</p>
+    </header>
+
+    <section class="controls card">
+      <label for="region" class="label">지역 선택</label>
+      <div class="control-row">
+        <select id="region" class="select">
+          <option value="" disabled selected>— 지역을 선택하세요 —</option>
+        </select>
+        <button id="refresh" class="btn" type="button">새로고침</button>
+      </div>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite">위에서 지역을 선택해 주세요.</p>
+
+    <section id="result" class="card result" hidden>
+      <div class="result-head">
+        <span id="result-city" class="result-city"></span>
+        <span id="result-time" class="result-time"></span>
+      </div>
+      <div class="result-main">
+        <span id="result-icon" class="result-icon">❓</span>
+        <div class="result-temp-wrap">
+          <span id="result-temp" class="result-temp">--</span>
+          <span class="result-unit">°C</span>
+        </div>
+        <span id="result-desc" class="result-desc"></span>
+      </div>
+      <ul class="result-grid">
+        <li><span class="rg-label">체감</span><span id="result-feels" class="rg-val">--</span></li>
+        <li><span class="rg-label">습도</span><span id="result-humidity" class="rg-val">--</span></li>
+        <li><span class="rg-label">바람</span><span id="result-wind" class="rg-val">--</span></li>
+        <li><span class="rg-label">강수</span><span id="result-precip" class="rg-val">--</span></li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      <p>데이터 제공: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (API 키 불필요, 비상업 무료)</p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
