@@ -127,20 +127,21 @@
         <h2 class="section-title">오늘의 착장 공유</h2>
         <form id="ootd-form" class="ootd-form">
           <div class="ootd-field">
-            <label for="ootd-temp" class="label">기온 (℃)</label>
-            <input id="ootd-temp" class="select" type="number" inputmode="numeric" step="1" min="-30" max="45" placeholder="예: 12" required>
+            <label for="ootd-region" class="label">지역</label>
+            <select id="ootd-region" class="select" required>
+              <option value="" disabled selected>지역을 선택하세요</option>
+            </select>
           </div>
           <div class="ootd-field">
-            <label for="ootd-weather" class="label">날씨 상태</label>
-            <select id="ootd-weather" class="select" required>
-              <option value="" disabled selected>선택하세요</option>
-              <option value="☀️ 맑음">☀️ 맑음</option>
-              <option value="⛅ 구름">⛅ 구름</option>
-              <option value="☁️ 흐림">☁️ 흐림</option>
-              <option value="🌧️ 비">🌧️ 비</option>
-              <option value="🌨️ 눈">🌨️ 눈</option>
-              <option value="🌫️ 안개">🌫️ 안개</option>
-            </select>
+            <label for="ootd-date" class="label">날짜</label>
+            <input id="ootd-date" class="select" type="date" required>
+          </div>
+          <div id="ootd-weather-box" class="ootd-weather-box" hidden>
+            <span id="ootd-weather-icon" class="ootd-weather-icon">⛅</span>
+            <div class="ootd-weather-info">
+              <span id="ootd-weather-desc" class="ootd-weather-desc">—</span>
+              <span id="ootd-weather-temp" class="ootd-weather-temp">—</span>
+            </div>
           </div>
           <div class="ootd-field">
             <label for="ootd-photo" class="label">사진</label>
