@@ -65,6 +65,21 @@
   border: 1px solid var(--line);
 }
 
+/* 날짜 선택 시 자동 조회된 날씨 표시 박스 */
+.ootd-weather-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--brand-dim);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.ootd-weather-icon { font-size: 2rem; line-height: 1; }
+.ootd-weather-info { display: flex; flex-direction: column; gap: 2px; }
+.ootd-weather-desc { font-weight: 700; }
+.ootd-weather-temp { font-size: 0.9rem; color: var(--sub); font-weight: 600; }
+
 /* 게시글 목록 */
 .ootd-empty {
   color: var(--sub);
@@ -111,6 +126,11 @@
   border-radius: 999px;
   background: var(--brand-dim);
   color: var(--brand);
+}
+.ootd-card-meta {
+  font-size: 0.78rem;
+  color: var(--sub);
+  font-weight: 600;
 }
 .ootd-card-review {
   font-size: 0.9rem;
