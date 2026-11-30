@@ -355,3 +355,93 @@ body[data-weather="storm"] .stars { opacity: 0.5; }
   .control-row { flex-wrap: wrap; }
   .btn { flex: 1; }
 }
+
+/* ──────────────────────────────────────────────
+   미세먼지 · 시간별 · 주간 (프론트엔드 추가 기능)
+   ────────────────────────────────────────────── */
+.section-title {
+  font-size: 1rem;
+  font-weight: 800;
+  margin-bottom: 14px;
+}
+.section-sub { font-size: 0.8rem; font-weight: 600; color: var(--sub); }
+
+/* 미세먼지 */
+.air-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.air-grid li {
+  background: #f7f8fd;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.air-val { font-size: 1.4rem; font-weight: 800; }
+.air-unit { font-size: 0.8rem; font-weight: 600; color: var(--sub); }
+.air-badge {
+  align-self: flex-start;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--sub);
+}
+.air-badge.good     { background: #e3f3ff; color: #1b74d1; }
+.air-badge.normal   { background: #e4f8ec; color: #1a9a52; }
+.air-badge.bad      { background: #fff1e0; color: #d9820a; }
+.air-badge.very-bad { background: #fde4e5; color: #d5343a; }
+
+/* 시간별 (가로 스크롤) */
+.hourly-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+.hour-item {
+  flex: 0 0 auto;
+  width: 58px;
+  background: #f7f8fd;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+.hour-time { font-size: 0.78rem; color: var(--sub); font-weight: 600; }
+.hour-icon { font-size: 1.3rem; line-height: 1; }
+.hour-temp { font-size: 0.95rem; font-weight: 700; }
+.hour-pop  { font-size: 0.7rem; color: var(--brand); font-weight: 600; min-height: 0.9em; }
+
+/* 주간 */
+.daily-list { display: flex; flex-direction: column; }
+.day-row {
+  display: grid;
+  grid-template-columns: 2.2em 3em 1.8em 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.day-row:last-child { border-bottom: 0; }
+.day-name { font-weight: 700; }
+.day-date { font-size: 0.82rem; color: var(--sub); }
+.day-icon { font-size: 1.25rem; text-align: center; }
+.day-pop  { font-size: 0.78rem; color: var(--brand); font-weight: 600; }
+.day-temp { text-align: right; font-size: 0.95rem; }
+.day-min  { color: var(--sub); font-weight: 600; }
+
+@media (max-width: 420px) {
+  .air-grid { grid-template-columns: 1fr; }
+}

@@ -61,6 +61,35 @@
       </ul>
     </section>
 
+    <!-- 미세먼지 -->
+    <section id="air" class="card" hidden>
+      <h2 class="section-title">미세먼지</h2>
+      <ul class="air-grid">
+        <li>
+          <span class="rg-label">초미세먼지 (PM2.5)</span>
+          <span class="air-val"><span id="air-pm25">– </span><span class="air-unit">㎍/㎥</span></span>
+          <span id="air-pm25-grade" class="air-badge">–</span>
+        </li>
+        <li>
+          <span class="rg-label">미세먼지 (PM10)</span>
+          <span class="air-val"><span id="air-pm10">– </span><span class="air-unit">㎍/㎥</span></span>
+          <span id="air-pm10-grade" class="air-badge">–</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 시간별 날씨 -->
+    <section id="hourly" class="card" hidden>
+      <h2 class="section-title">시간별 날씨 <span class="section-sub">(24시간)</span></h2>
+      <div id="hourly-list" class="hourly-list"></div>
+    </section>
+
+    <!-- 주간 날씨 -->
+    <section id="daily" class="card" hidden>
+      <h2 class="section-title">주간 날씨 <span class="section-sub">(7일)</span></h2>
+      <div id="daily-list" class="daily-list"></div>
+    </section>
+
     <!-- 옷차림 추천 -->
     <section id="outfit" class="card reco" hidden>
       <h2 class="reco-title"><span class="reco-ico">👕</span>오늘의 옷차림</h2>
