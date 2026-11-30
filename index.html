@@ -3,29 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>지역 날씨 조회</title>
-  <meta name="description" content="지역을 선택하면 현재 날씨를 보여주는 간단한 웹앱">
+  <title>오늘 뭐 입지? · 날씨 추천</title>
+  <meta name="description" content="지역을 선택하면 현재 날씨와 함께 옷차림·준비물을 추천해 주는 웹앱">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- 날씨에 따라 바뀌는 배경 레이어 -->
+  <div id="sky" class="sky">
+    <div class="sun"></div>
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+    <div class="stars"></div>
+    <div id="precip-layer" class="precip-layer"></div>
+  </div>
+
   <main class="app">
     <header class="header">
-      <h1>🌤️ 지역 날씨 조회</h1>
-      <p class="subtitle">지역을 선택하면 현재 날씨를 알려드려요</p>
+      <h1>🧥 오늘 뭐 입지?</h1>
+      <p class="subtitle">지역을 고르면 날씨에 맞는 옷차림과 준비물을 추천해 드려요</p>
     </header>
 
     <section class="controls card">
-      <label for="region" class="label">지역 선택</label>
+      <label class="label">지역 선택</label>
       <div class="control-row">
-        <select id="region" class="select">
-          <option value="" disabled selected>— 지역을 선택하세요 —</option>
+        <select id="province" class="select">
+          <option value="" disabled selected>시/도 선택</option>
         </select>
-        <button id="refresh" class="btn" type="button">새로고침</button>
+        <select id="city" class="select" disabled>
+          <option value="" disabled selected>— 먼저 시/도를 선택 —</option>
+        </select>
       </div>
+      <button id="refresh" class="btn btn-full" type="button">🔄 새로고침</button>
     </section>
 
     <p id="status" class="status" role="status" aria-live="polite">위에서 지역을 선택해 주세요.</p>
 
+    <!-- 현재 날씨 -->
     <section id="result" class="card result" hidden>
       <div class="result-head">
         <span id="result-city" class="result-city"></span>
@@ -47,6 +61,7 @@
       </ul>
     </section>
 
+    <!-- 미세먼지 -->
     <section id="air" class="card" hidden>
       <h2 class="section-title">미세먼지</h2>
       <ul class="air-grid">
@@ -63,14 +78,36 @@
       </ul>
     </section>
 
+    <!-- 시간별 날씨 -->
     <section id="hourly" class="card" hidden>
       <h2 class="section-title">시간별 날씨 <span class="section-sub">(24시간)</span></h2>
       <div id="hourly-list" class="hourly-list"></div>
     </section>
 
+    <!-- 주간 날씨 -->
     <section id="daily" class="card" hidden>
       <h2 class="section-title">주간 날씨 <span class="section-sub">(7일)</span></h2>
       <div id="daily-list" class="daily-list"></div>
+    </section>
+
+    <!-- 옷차림 추천 -->
+    <section id="outfit" class="card reco" hidden>
+      <h2 class="reco-title"><span class="reco-ico">👕</span>오늘의 옷차림</h2>
+      <div class="outfit-head">
+        <span id="outfit-emoji" class="outfit-emoji">🧥</span>
+        <div>
+          <p id="outfit-level" class="outfit-level">—</p>
+          <p id="outfit-summary" class="outfit-summary">—</p>
+        </div>
+      </div>
+      <ul id="outfit-items" class="tag-list"></ul>
+    </section>
+
+    <!-- 준비물 추천 -->
+    <section id="gear" class="card reco" hidden>
+      <h2 class="reco-title"><span class="reco-ico">🎒</span>챙기면 좋아요</h2>
+      <ul id="gear-items" class="gear-list"></ul>
+      <p id="gear-empty" class="gear-empty" hidden>특별히 챙길 건 없어요. 가볍게 다녀오세요 😊</p>
     </section>
 
     <footer class="footer">
