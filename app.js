@@ -3,100 +3,26 @@
    (API 키 불필요, 비상업 무료)
    ────────────────────────────────────────────── */
 
-// 시/도 → 세부 지역 (위도, 경도)
-// 1단계에서 시/도를 고르면 2단계 드롭다운에 세부 지역이 채워집니다.
+// 시/도 대표 좌표 (도청·시청 소재지 기준)
+// 지역(시/도)만 선택하면 바로 날씨를 조회합니다.
 const PROVINCES = [
-  { name: "서울", cities: [
-    { name: "강남구", lat: 37.5172, lon: 127.0473 },
-    { name: "종로구", lat: 37.5729, lon: 126.9794 },
-    { name: "강서구", lat: 37.5509, lon: 126.8495 },
-    { name: "송파구", lat: 37.5145, lon: 127.1059 },
-    { name: "노원구", lat: 37.6542, lon: 127.0568 },
-  ]},
-  { name: "경기", cities: [
-    { name: "수원시", lat: 37.2636, lon: 127.0286 },
-    { name: "성남시", lat: 37.4200, lon: 127.1265 },
-    { name: "고양시", lat: 37.6584, lon: 126.8320 },
-    { name: "용인시", lat: 37.2411, lon: 127.1776 },
-    { name: "부천시", lat: 37.5035, lon: 126.7660 },
-    { name: "안양시", lat: 37.3943, lon: 126.9568 },
-  ]},
-  { name: "인천", cities: [
-    { name: "중구", lat: 37.4738, lon: 126.6216 },
-    { name: "연수구", lat: 37.4100, lon: 126.6788 },
-    { name: "부평구", lat: 37.5070, lon: 126.7219 },
-  ]},
-  { name: "강원", cities: [
-    { name: "춘천시", lat: 37.8813, lon: 127.7298 },
-    { name: "강릉시", lat: 37.7519, lon: 128.8761 },
-    { name: "원주시", lat: 37.3422, lon: 127.9202 },
-    { name: "속초시", lat: 38.2070, lon: 128.5918 },
-  ]},
-  { name: "충북", cities: [
-    { name: "청주시", lat: 36.6424, lon: 127.4890 },
-    { name: "충주시", lat: 36.9910, lon: 127.9259 },
-    { name: "제천시", lat: 37.1326, lon: 128.1910 },
-  ]},
-  { name: "충남", cities: [
-    { name: "천안시", lat: 36.8151, lon: 127.1139 },
-    { name: "아산시", lat: 36.7898, lon: 127.0018 },
-    { name: "서산시", lat: 36.7849, lon: 126.4503 },
-  ]},
-  { name: "대전", cities: [
-    { name: "유성구", lat: 36.3622, lon: 127.3561 },
-    { name: "서구", lat: 36.3553, lon: 127.3842 },
-    { name: "중구", lat: 36.3255, lon: 127.4213 },
-  ]},
-  { name: "세종", cities: [
-    { name: "세종시", lat: 36.4800, lon: 127.2890 },
-  ]},
-  { name: "전북", cities: [
-    { name: "전주시", lat: 35.8242, lon: 127.1480 },
-    { name: "익산시", lat: 35.9483, lon: 126.9577 },
-    { name: "군산시", lat: 35.9676, lon: 126.7369 },
-  ]},
-  { name: "전남", cities: [
-    { name: "여수시", lat: 34.7604, lon: 127.6622 },
-    { name: "순천시", lat: 34.9506, lon: 127.4874 },
-    { name: "목포시", lat: 34.8118, lon: 126.3922 },
-  ]},
-  { name: "광주", cities: [
-    { name: "동구", lat: 35.1460, lon: 126.9231 },
-    { name: "서구", lat: 35.1519, lon: 126.8902 },
-    { name: "북구", lat: 35.1741, lon: 126.9120 },
-  ]},
-  { name: "경북", cities: [
-    { name: "포항시", lat: 36.0190, lon: 129.3435 },
-    { name: "경주시", lat: 35.8562, lon: 129.2247 },
-    { name: "구미시", lat: 36.1196, lon: 128.3444 },
-    { name: "안동시", lat: 36.5684, lon: 128.7294 },
-  ]},
-  { name: "경남", cities: [
-    { name: "창원시", lat: 35.2280, lon: 128.6811 },
-    { name: "진주시", lat: 35.1800, lon: 128.1076 },
-    { name: "김해시", lat: 35.2285, lon: 128.8894 },
-    { name: "통영시", lat: 34.8544, lon: 128.4331 },
-  ]},
-  { name: "대구", cities: [
-    { name: "중구", lat: 35.8693, lon: 128.6062 },
-    { name: "수성구", lat: 35.8582, lon: 128.6307 },
-    { name: "달서구", lat: 35.8299, lon: 128.5327 },
-  ]},
-  { name: "울산", cities: [
-    { name: "남구", lat: 35.5436, lon: 129.3300 },
-    { name: "중구", lat: 35.5694, lon: 129.3328 },
-    { name: "울주군", lat: 35.5222, lon: 129.2422 },
-  ]},
-  { name: "부산", cities: [
-    { name: "해운대구", lat: 35.1631, lon: 129.1639 },
-    { name: "부산진구", lat: 35.1628, lon: 129.0530 },
-    { name: "사하구", lat: 35.1047, lon: 128.9748 },
-    { name: "금정구", lat: 35.2429, lon: 129.0922 },
-  ]},
-  { name: "제주", cities: [
-    { name: "제주시", lat: 33.4996, lon: 126.5312 },
-    { name: "서귀포시", lat: 33.2541, lon: 126.5600 },
-  ]},
+  { name: "서울특별시",     lat: 37.5663, lon: 126.9779 },
+  { name: "부산광역시",     lat: 35.1799, lon: 129.0752 },
+  { name: "대구광역시",     lat: 35.8714, lon: 128.6014 },
+  { name: "인천광역시",     lat: 37.4563, lon: 126.7052 },
+  { name: "광주광역시",     lat: 35.1595, lon: 126.8526 },
+  { name: "대전광역시",     lat: 36.3504, lon: 127.3845 },
+  { name: "울산광역시",     lat: 35.5384, lon: 129.3114 },
+  { name: "세종특별자치시", lat: 36.4801, lon: 127.2890 },
+  { name: "경기도",         lat: 37.2752, lon: 127.0095 },
+  { name: "강원특별자치도", lat: 37.8813, lon: 127.7300 },
+  { name: "충청북도",       lat: 36.6358, lon: 127.4914 },
+  { name: "충청남도",       lat: 36.6588, lon: 126.6728 },
+  { name: "전북특별자치도", lat: 35.8203, lon: 127.1088 },
+  { name: "전라남도",       lat: 34.8161, lon: 126.4630 },
+  { name: "경상북도",       lat: 36.5760, lon: 128.5056 },
+  { name: "경상남도",       lat: 35.2383, lon: 128.6924 },
+  { name: "제주특별자치도", lat: 33.4890, lon: 126.4983 },
 ];
 
 // WMO 날씨 코드 → 아이콘 + 한글 설명
@@ -171,31 +97,6 @@ function fillProvinces() {
     opt.value = String(i);
     opt.textContent = p.name;
     select.appendChild(opt);
-  });
-}
-
-// 1-2) 선택한 시/도에 맞춰 세부 지역 드롭다운 채우기
-function fillCities(provinceIdx) {
-  const citySel = $("city");
-  citySel.innerHTML = "";
-  if (provinceIdx === "") {
-    citySel.innerHTML = '<option value="" disabled selected>— 먼저 시/도를 선택 —</option>';
-    citySel.disabled = true;
-    return;
-  }
-  const province = PROVINCES[Number(provinceIdx)];
-  citySel.disabled = false;
-  const placeholder = document.createElement("option");
-  placeholder.value = "";
-  placeholder.disabled = true;
-  placeholder.selected = true;
-  placeholder.textContent = "— 세부 지역 선택 —";
-  citySel.appendChild(placeholder);
-  province.cities.forEach((c, i) => {
-    const opt = document.createElement("option");
-    opt.value = String(i);
-    opt.textContent = c.name;
-    citySel.appendChild(opt);
   });
 }
 
@@ -508,14 +409,12 @@ function renderGear(data) {
 // 5) 선택된 지역의 날씨 로드
 async function loadSelected() {
   const pIdx = $("province").value;
-  const cIdx = $("city").value;
-  if (pIdx === "" || cIdx === "") {
-    setStatus("시/도와 세부 지역을 모두 선택해 주세요.");
+  if (pIdx === "") {
+    setStatus("지역을 선택해 주세요.");
     return;
   }
   const province = PROVINCES[Number(pIdx)];
-  const city = province.cities[Number(cIdx)];
-  const region = { name: `${province.name} ${city.name}`, lat: city.lat, lon: city.lon };
+  const region = { name: province.name, lat: province.lat, lon: province.lon };
   setStatus(`${region.name}의 날씨를 불러오는 중...`);
   $("refresh").disabled = true;
   try {
@@ -548,15 +447,9 @@ async function loadSelected() {
 // 6) 이벤트 연결
 function init() {
   fillProvinces();
-  fillCities(""); // 세부 지역은 처음엔 비활성
 
-  // 시/도를 바꾸면 세부 지역 목록 갱신
-  $("province").addEventListener("change", (e) => {
-    fillCities(e.target.value);
-    setStatus("세부 지역을 선택해 주세요.");
-  });
-  // 세부 지역을 고르면 바로 조회
-  $("city").addEventListener("change", loadSelected);
+  // 지역(시/도)을 고르면 바로 조회
+  $("province").addEventListener("change", loadSelected);
   $("refresh").addEventListener("click", loadSelected);
 }
 
