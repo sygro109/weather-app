@@ -3,23 +3,100 @@
    (API 키 불필요, 비상업 무료)
    ────────────────────────────────────────────── */
 
-// 한국 주요 도시 좌표 (위도, 경도)
-const REGIONS = [
-  { name: "서울",   lat: 37.5665, lon: 126.9780 },
-  { name: "부산",   lat: 35.1796, lon: 129.0756 },
-  { name: "인천",   lat: 37.4563, lon: 126.7052 },
-  { name: "대구",   lat: 35.8714, lon: 128.6014 },
-  { name: "대전",   lat: 36.3504, lon: 127.3845 },
-  { name: "광주",   lat: 35.1595, lon: 126.8526 },
-  { name: "울산",   lat: 35.5384, lon: 129.3114 },
-  { name: "세종",   lat: 36.4800, lon: 127.2890 },
-  { name: "수원",   lat: 37.2636, lon: 127.0286 },
-  { name: "제주",   lat: 33.4996, lon: 126.5312 },
-  { name: "춘천",   lat: 37.8813, lon: 127.7298 },
-  { name: "강릉",   lat: 37.7519, lon: 128.8761 },
-  { name: "전주",   lat: 35.8242, lon: 127.1480 },
-  { name: "청주",   lat: 36.6424, lon: 127.4890 },
-  { name: "포항",   lat: 36.0190, lon: 129.3435 },
+// 시/도 → 세부 지역 (위도, 경도)
+// 1단계에서 시/도를 고르면 2단계 드롭다운에 세부 지역이 채워집니다.
+const PROVINCES = [
+  { name: "서울", cities: [
+    { name: "강남구", lat: 37.5172, lon: 127.0473 },
+    { name: "종로구", lat: 37.5729, lon: 126.9794 },
+    { name: "강서구", lat: 37.5509, lon: 126.8495 },
+    { name: "송파구", lat: 37.5145, lon: 127.1059 },
+    { name: "노원구", lat: 37.6542, lon: 127.0568 },
+  ]},
+  { name: "경기", cities: [
+    { name: "수원시", lat: 37.2636, lon: 127.0286 },
+    { name: "성남시", lat: 37.4200, lon: 127.1265 },
+    { name: "고양시", lat: 37.6584, lon: 126.8320 },
+    { name: "용인시", lat: 37.2411, lon: 127.1776 },
+    { name: "부천시", lat: 37.5035, lon: 126.7660 },
+    { name: "안양시", lat: 37.3943, lon: 126.9568 },
+  ]},
+  { name: "인천", cities: [
+    { name: "중구", lat: 37.4738, lon: 126.6216 },
+    { name: "연수구", lat: 37.4100, lon: 126.6788 },
+    { name: "부평구", lat: 37.5070, lon: 126.7219 },
+  ]},
+  { name: "강원", cities: [
+    { name: "춘천시", lat: 37.8813, lon: 127.7298 },
+    { name: "강릉시", lat: 37.7519, lon: 128.8761 },
+    { name: "원주시", lat: 37.3422, lon: 127.9202 },
+    { name: "속초시", lat: 38.2070, lon: 128.5918 },
+  ]},
+  { name: "충북", cities: [
+    { name: "청주시", lat: 36.6424, lon: 127.4890 },
+    { name: "충주시", lat: 36.9910, lon: 127.9259 },
+    { name: "제천시", lat: 37.1326, lon: 128.1910 },
+  ]},
+  { name: "충남", cities: [
+    { name: "천안시", lat: 36.8151, lon: 127.1139 },
+    { name: "아산시", lat: 36.7898, lon: 127.0018 },
+    { name: "서산시", lat: 36.7849, lon: 126.4503 },
+  ]},
+  { name: "대전", cities: [
+    { name: "유성구", lat: 36.3622, lon: 127.3561 },
+    { name: "서구", lat: 36.3553, lon: 127.3842 },
+    { name: "중구", lat: 36.3255, lon: 127.4213 },
+  ]},
+  { name: "세종", cities: [
+    { name: "세종시", lat: 36.4800, lon: 127.2890 },
+  ]},
+  { name: "전북", cities: [
+    { name: "전주시", lat: 35.8242, lon: 127.1480 },
+    { name: "익산시", lat: 35.9483, lon: 126.9577 },
+    { name: "군산시", lat: 35.9676, lon: 126.7369 },
+  ]},
+  { name: "전남", cities: [
+    { name: "여수시", lat: 34.7604, lon: 127.6622 },
+    { name: "순천시", lat: 34.9506, lon: 127.4874 },
+    { name: "목포시", lat: 34.8118, lon: 126.3922 },
+  ]},
+  { name: "광주", cities: [
+    { name: "동구", lat: 35.1460, lon: 126.9231 },
+    { name: "서구", lat: 35.1519, lon: 126.8902 },
+    { name: "북구", lat: 35.1741, lon: 126.9120 },
+  ]},
+  { name: "경북", cities: [
+    { name: "포항시", lat: 36.0190, lon: 129.3435 },
+    { name: "경주시", lat: 35.8562, lon: 129.2247 },
+    { name: "구미시", lat: 36.1196, lon: 128.3444 },
+    { name: "안동시", lat: 36.5684, lon: 128.7294 },
+  ]},
+  { name: "경남", cities: [
+    { name: "창원시", lat: 35.2280, lon: 128.6811 },
+    { name: "진주시", lat: 35.1800, lon: 128.1076 },
+    { name: "김해시", lat: 35.2285, lon: 128.8894 },
+    { name: "통영시", lat: 34.8544, lon: 128.4331 },
+  ]},
+  { name: "대구", cities: [
+    { name: "중구", lat: 35.8693, lon: 128.6062 },
+    { name: "수성구", lat: 35.8582, lon: 128.6307 },
+    { name: "달서구", lat: 35.8299, lon: 128.5327 },
+  ]},
+  { name: "울산", cities: [
+    { name: "남구", lat: 35.5436, lon: 129.3300 },
+    { name: "중구", lat: 35.5694, lon: 129.3328 },
+    { name: "울주군", lat: 35.5222, lon: 129.2422 },
+  ]},
+  { name: "부산", cities: [
+    { name: "해운대구", lat: 35.1631, lon: 129.1639 },
+    { name: "부산진구", lat: 35.1628, lon: 129.0530 },
+    { name: "사하구", lat: 35.1047, lon: 128.9748 },
+    { name: "금정구", lat: 35.2429, lon: 129.0922 },
+  ]},
+  { name: "제주", cities: [
+    { name: "제주시", lat: 33.4996, lon: 126.5312 },
+    { name: "서귀포시", lat: 33.2541, lon: 126.5600 },
+  ]},
 ];
 
 // WMO 날씨 코드 → 아이콘 + 한글 설명
@@ -55,16 +132,51 @@ const WEATHER_CODE = {
   99: ["⛈️", "강한 뇌우(우박 동반)"],
 };
 
+// WMO 코드 → 배경 분위기 그룹 (맑음/구름/비/눈/뇌우)
+function weatherGroup(code) {
+  if (code === 0 || code === 1) return "clear";
+  if (code === 2 || code === 3 || code === 45 || code === 48) return "cloud";
+  if (code >= 95) return "storm";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+  return "cloud";
+}
+
 const $ = (id) => document.getElementById(id);
 
-// 1) 드롭다운 채우기
-function fillRegions() {
-  const select = $("region");
-  REGIONS.forEach((r, i) => {
+// 1) 시/도 드롭다운 채우기
+function fillProvinces() {
+  const select = $("province");
+  PROVINCES.forEach((p, i) => {
     const opt = document.createElement("option");
     opt.value = String(i);
-    opt.textContent = r.name;
+    opt.textContent = p.name;
     select.appendChild(opt);
+  });
+}
+
+// 1-2) 선택한 시/도에 맞춰 세부 지역 드롭다운 채우기
+function fillCities(provinceIdx) {
+  const citySel = $("city");
+  citySel.innerHTML = "";
+  if (provinceIdx === "") {
+    citySel.innerHTML = '<option value="" disabled selected>— 먼저 시/도를 선택 —</option>';
+    citySel.disabled = true;
+    return;
+  }
+  const province = PROVINCES[Number(provinceIdx)];
+  citySel.disabled = false;
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.disabled = true;
+  placeholder.selected = true;
+  placeholder.textContent = "— 세부 지역 선택 —";
+  citySel.appendChild(placeholder);
+  province.cities.forEach((c, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = c.name;
+    citySel.appendChild(opt);
   });
 }
 
@@ -112,25 +224,172 @@ function renderWeather(region, data) {
   $("result-wind").textContent = `${c.wind_speed_10m} km/h`;
   $("result-precip").textContent = `${c.precipitation} mm`;
 
+  // 날씨에 맞게 배경 분위기 전환 + 강수 입자
+  const group = weatherGroup(c.weather_code);
+  document.body.dataset.weather = group;
+  renderPrecip(group);
+
   $("result").hidden = false;
+}
+
+/* ──────────────────────────────────────────────
+   배경 강수 효과 — 비/눈 입자 생성
+   ────────────────────────────────────────────── */
+function renderPrecip(group) {
+  const layer = $("precip-layer");
+  if (!layer) return;
+  layer.innerHTML = "";
+
+  if (group === "rain" || group === "storm") {
+    const count = group === "storm" ? 90 : 60;
+    for (let i = 0; i < count; i++) {
+      const d = document.createElement("div");
+      d.className = "drop";
+      d.style.left = Math.random() * 100 + "%";
+      d.style.animationDuration = 0.5 + Math.random() * 0.5 + "s";
+      d.style.animationDelay = Math.random() * 2 + "s";
+      d.style.opacity = 0.4 + Math.random() * 0.5;
+      layer.appendChild(d);
+    }
+  } else if (group === "snow") {
+    for (let i = 0; i < 50; i++) {
+      const f = document.createElement("div");
+      f.className = "flake";
+      f.textContent = "❄";
+      f.style.left = Math.random() * 100 + "%";
+      f.style.fontSize = 8 + Math.random() * 10 + "px";
+      f.style.animationDuration = 4 + Math.random() * 4 + "s";
+      f.style.animationDelay = Math.random() * 4 + "s";
+      layer.appendChild(f);
+    }
+  }
+}
+
+/* ──────────────────────────────────────────────
+   옷차림 추천 — 체감 기온 구간 기준
+   ────────────────────────────────────────────── */
+// 체감 기온이 실제 기온보다 체감에 가까워 추천 기준으로 사용
+const OUTFIT_LEVELS = [
+  { max: 4,   emoji: "🧥", level: "아주 추움", summary: "두껍게 겹쳐 입고 보온에 신경 쓰세요.",
+    items: ["🧥 두꺼운 패딩", "🧣 목도리", "🧤 장갑", "👖 기모 바지", "🥾 방한 신발"] },
+  { max: 9,   emoji: "🧥", level: "추움", summary: "겉옷을 꼭 챙기세요.",
+    items: ["🧥 코트·패딩", "🧶 니트", "👖 긴바지", "🧣 가벼운 목도리"] },
+  { max: 16,  emoji: "🧶", level: "쌀쌀함", summary: "가벼운 겉옷이 필요해요.",
+    items: ["🧥 자켓·가디건", "👕 긴팔 티셔츠", "👖 긴바지"] },
+  { max: 22,  emoji: "👕", level: "선선함", summary: "활동하기 좋은 날씨예요.",
+    items: ["👕 얇은 긴팔", "👚 가벼운 겉옷", "👖 긴바지"] },
+  { max: 27,  emoji: "👕", level: "따뜻함", summary: "가볍게 입어도 좋아요.",
+    items: ["👕 반팔·얇은 셔츠", "👖 면바지"] },
+  { max: Infinity, emoji: "🩳", level: "더움", summary: "시원하고 통풍 잘 되는 옷을 입으세요.",
+    items: ["👕 반팔", "🩳 반바지·치마", "🧢 모자", "🕶️ 선글라스"] },
+];
+
+function pickOutfit(feelsTemp) {
+  return OUTFIT_LEVELS.find((lv) => feelsTemp <= lv.max) || OUTFIT_LEVELS[OUTFIT_LEVELS.length - 1];
+}
+
+function renderOutfit(data) {
+  const c = data.current;
+  const o = pickOutfit(c.apparent_temperature);
+
+  $("outfit-emoji").textContent = o.emoji;
+  $("outfit-level").textContent = `${o.level} (체감 ${Math.round(c.apparent_temperature)}°C)`;
+  $("outfit-summary").textContent = o.summary;
+  $("outfit-items").innerHTML = o.items
+    .map((it) => `<li>${it}</li>`)
+    .join("");
+
+  $("outfit").hidden = false;
+}
+
+/* ──────────────────────────────────────────────
+   준비물 추천 — 강수·바람·기온·날씨코드 기준
+   ────────────────────────────────────────────── */
+function pickGear(c) {
+  const gear = [];
+  const code = c.weather_code;
+  const isRain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82);
+  const isSnow = (code >= 71 && code <= 77) || code === 85 || code === 86;
+  const isStorm = code >= 95;
+
+  if (isRain || isStorm || c.precipitation > 0) {
+    gear.push({ ico: "☂️", name: "우산", reason: "비가 내리거나 내릴 수 있어요" });
+  }
+  if (isSnow) {
+    gear.push({ ico: "🧤", name: "장갑·방한용품", reason: "눈이 내려 손이 시려요" });
+    gear.push({ ico: "🥾", name: "미끄럼 방지 신발", reason: "길이 미끄러울 수 있어요" });
+  }
+  if (isStorm) {
+    gear.push({ ico: "⚡", name: "외출 주의", reason: "뇌우가 예상돼요. 가급적 실내에" });
+  }
+  // 목도리: 체감 9도 이하
+  if (c.apparent_temperature <= 9) {
+    gear.push({ ico: "🧣", name: "목도리", reason: "쌀쌀해서 목을 따뜻하게" });
+  }
+  // 바람: 25km/h 이상이면 강풍
+  if (c.wind_speed_10m >= 25) {
+    gear.push({ ico: "🧥", name: "바람막이", reason: "바람이 강하게 불어요" });
+  }
+  // 자외선·더위: 체감 28도 이상
+  if (c.apparent_temperature >= 28) {
+    gear.push({ ico: "🧢", name: "모자·양산", reason: "햇볕이 강해요" });
+    gear.push({ ico: "💧", name: "물·수분 보충", reason: "더위로 탈수 주의" });
+  }
+  // 습도 매우 높을 때
+  if (c.relative_humidity_2m >= 85 && !isRain && !isStorm) {
+    gear.push({ ico: "💦", name: "가벼운 손수건", reason: "습도가 높아 끈적해요" });
+  }
+  return gear;
+}
+
+function renderGear(data) {
+  const gear = pickGear(data.current);
+  const listEl = $("gear-items");
+  const emptyEl = $("gear-empty");
+
+  if (gear.length === 0) {
+    listEl.innerHTML = "";
+    emptyEl.hidden = false;
+  } else {
+    emptyEl.hidden = true;
+    listEl.innerHTML = gear
+      .map(
+        (g) => `<li>
+          <span class="gear-ico">${g.ico}</span>
+          <span class="gear-text">
+            <span class="gear-name">${g.name}</span>
+            <span class="gear-reason">${g.reason}</span>
+          </span>
+        </li>`
+      )
+      .join("");
+  }
+  $("gear").hidden = false;
 }
 
 // 5) 선택된 지역의 날씨 로드
 async function loadSelected() {
-  const idx = $("region").value;
-  if (idx === "") {
-    setStatus("위에서 지역을 선택해 주세요.");
+  const pIdx = $("province").value;
+  const cIdx = $("city").value;
+  if (pIdx === "" || cIdx === "") {
+    setStatus("시/도와 세부 지역을 모두 선택해 주세요.");
     return;
   }
-  const region = REGIONS[Number(idx)];
+  const province = PROVINCES[Number(pIdx)];
+  const city = province.cities[Number(cIdx)];
+  const region = { name: `${province.name} ${city.name}`, lat: city.lat, lon: city.lon };
   setStatus(`${region.name}의 날씨를 불러오는 중...`);
   $("refresh").disabled = true;
   try {
     const data = await fetchWeather(region);
     renderWeather(region, data);
+    renderOutfit(data);
+    renderGear(data);
     setStatus(`${region.name}의 현재 날씨예요.`);
   } catch (err) {
     $("result").hidden = true;
+    $("outfit").hidden = true;
+    $("gear").hidden = true;
     setStatus(`날씨를 불러오지 못했어요: ${err.message}`, true);
   } finally {
     $("refresh").disabled = false;
@@ -139,8 +398,16 @@ async function loadSelected() {
 
 // 6) 이벤트 연결
 function init() {
-  fillRegions();
-  $("region").addEventListener("change", loadSelected);
+  fillProvinces();
+  fillCities(""); // 세부 지역은 처음엔 비활성
+
+  // 시/도를 바꾸면 세부 지역 목록 갱신
+  $("province").addEventListener("change", (e) => {
+    fillCities(e.target.value);
+    setStatus("세부 지역을 선택해 주세요.");
+  });
+  // 세부 지역을 고르면 바로 조회
+  $("city").addEventListener("change", loadSelected);
   $("refresh").addEventListener("click", loadSelected);
 }
 
