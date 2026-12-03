@@ -20,103 +20,137 @@
   </div>
 
   <main class="app">
-    <header class="header">
-      <h1>🧥 오늘 뭐 입지?</h1>
-      <p class="subtitle">지역을 고르면 날씨에 맞는 옷차림과 준비물을 추천해 드려요</p>
+    <!-- 상단 바 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-logo">🌤️</span>
+        <div class="brand-text">
+          <h1>오늘 뭐 입지?</h1>
+          <p class="subtitle">날씨에 딱 맞는 옷차림 추천</p>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button id="tab-weather" class="tab active" role="tab" aria-selected="true" aria-controls="panel-weather" type="button">오늘의 추천</button>
+        <button id="tab-ootd" class="tab" role="tab" aria-selected="false" aria-controls="panel-ootd" type="button">커뮤니티</button>
+      </nav>
     </header>
 
-    <!-- 탭 -->
-    <nav class="tabs" role="tablist">
-      <button id="tab-weather" class="tab active" role="tab" aria-selected="true" aria-controls="panel-weather" type="button">🌤️ 날씨</button>
-      <button id="tab-ootd" class="tab" role="tab" aria-selected="false" aria-controls="panel-ootd" type="button">📸 OOTD</button>
-    </nav>
-
-    <!-- 날씨 탭 -->
+    <!-- 날씨 탭 (오늘의 추천 대시보드) -->
     <div id="panel-weather" class="tab-panel" role="tabpanel" aria-labelledby="tab-weather">
 
-    <section class="controls card">
-      <label for="province" class="label">지역 선택</label>
-      <div class="control-row">
-        <select id="province" class="select">
-          <option value="" disabled selected>지역을 선택하세요</option>
-        </select>
-      </div>
-      <button id="geolocate" class="btn btn-full" type="button">📍 현재 위치로 날씨 보기</button>
-      <button id="refresh" class="btn btn-full" type="button">🔄 새로고침</button>
-    </section>
+    <div class="dashboard">
+      <!-- ── 왼쪽 열 ── -->
+      <div class="col-left">
 
-    <p id="status" class="status" role="status" aria-live="polite">위에서 지역을 선택해 주세요.</p>
+        <!-- 지역 선택 -->
+        <section class="card">
+          <h2 class="card-title">어디 날씨가 궁금하신가요?</h2>
+          <div class="search-row">
+            <span class="search-ico">📍</span>
+            <select id="province" class="search-select">
+              <option value="" disabled selected>지역을 선택하세요</option>
+            </select>
+            <button id="geolocate" class="icon-btn" type="button" title="현재 위치로 날씨 보기">🎯</button>
+            <button id="refresh" class="icon-btn" type="button" title="새로고침">🔄</button>
+          </div>
+          <div id="quick-regions" class="quick-regions"></div>
+          <p id="status" class="status" role="status" aria-live="polite">지역을 선택하거나 현재 위치를 눌러 주세요.</p>
+        </section>
 
-    <!-- 현재 날씨 -->
-    <section id="result" class="card result" hidden>
-      <div class="result-head">
-        <span id="result-city" class="result-city"></span>
-        <span id="result-time" class="result-time"></span>
-      </div>
-      <div class="result-main">
-        <span id="result-icon" class="result-icon">❓</span>
-        <div class="result-temp-wrap">
-          <span id="result-temp" class="result-temp">--</span>
-          <span class="result-unit">°C</span>
-        </div>
-        <span id="result-desc" class="result-desc"></span>
-      </div>
-      <ul class="result-grid">
-        <li><span class="rg-label">체감</span><span id="result-feels" class="rg-val">--</span></li>
-        <li><span class="rg-label">습도</span><span id="result-humidity" class="rg-val">--</span></li>
-        <li><span class="rg-label">바람</span><span id="result-wind" class="rg-val">--</span></li>
-        <li><span class="rg-label">강수</span><span id="result-precip" class="rg-val">--</span></li>
-      </ul>
-    </section>
+        <!-- 현재 날씨 + 시간별 -->
+        <section id="result" class="card" hidden>
+          <div class="result-head">
+            <span id="result-city" class="result-city"></span>
+            <span id="result-time" class="result-time"></span>
+          </div>
+          <div class="now-row">
+            <span id="result-icon" class="result-icon">❓</span>
+            <div class="now-temp">
+              <span id="result-temp" class="result-temp">--</span>
+              <span class="result-unit">°C</span>
+              <span id="result-desc" class="result-desc"></span>
+            </div>
+            <ul class="now-metrics">
+              <li><span class="rg-label">체감</span><span id="result-feels" class="rg-val">--</span></li>
+              <li><span class="rg-label">습도</span><span id="result-humidity" class="rg-val">--</span></li>
+              <li><span class="rg-label">바람</span><span id="result-wind" class="rg-val">--</span></li>
+              <li><span class="rg-label">강수</span><span id="result-precip" class="rg-val">--</span></li>
+            </ul>
+            <div class="now-air">
+              <span id="air-pm25-grade" class="air-badge">–</span>
+              <span id="air-pm10-grade" class="air-badge">–</span>
+            </div>
+          </div>
+          <div class="hourly-block">
+            <h3 class="mini-title">시간별 예보</h3>
+            <div id="hourly-list" class="hourly-list"></div>
+          </div>
+          <!-- 미세먼지 수치(숨은 값, 뱃지 계산용 참조) -->
+          <span id="air-pm25" hidden></span>
+          <span id="air-pm10" hidden></span>
+        </section>
 
-    <!-- 미세먼지 -->
-    <section id="air" class="card" hidden>
-      <h2 class="section-title">미세먼지</h2>
-      <ul class="air-grid">
-        <li>
-          <span class="rg-label">초미세먼지 (PM2.5)</span>
-          <span class="air-val"><span id="air-pm25">– </span><span class="air-unit">㎍/㎥</span></span>
-          <span id="air-pm25-grade" class="air-badge">–</span>
-        </li>
-        <li>
-          <span class="rg-label">미세먼지 (PM10)</span>
-          <span class="air-val"><span id="air-pm10">– </span><span class="air-unit">㎍/㎥</span></span>
-          <span id="air-pm10-grade" class="air-badge">–</span>
-        </li>
-      </ul>
-    </section>
+        <!-- 한 줄 팁 -->
+        <section id="tip" class="card tip-card" hidden>
+          <span class="tip-ico">💡</span>
+          <div>
+            <p class="tip-title">오늘의 한 줄 팁</p>
+            <p id="tip-text" class="tip-text">—</p>
+          </div>
+        </section>
 
-    <!-- 시간별 날씨 -->
-    <section id="hourly" class="card" hidden>
-      <h2 class="section-title">시간별 날씨 <span class="section-sub">(24시간)</span></h2>
-      <div id="hourly-list" class="hourly-list"></div>
-    </section>
+      </div><!-- /col-left -->
 
-    <!-- 주간 날씨 -->
-    <section id="daily" class="card" hidden>
-      <h2 class="section-title">주간 날씨 <span class="section-sub">(7일)</span></h2>
-      <div id="daily-list" class="daily-list"></div>
-    </section>
+      <!-- ── 오른쪽 열: 추천 옷차림 ── -->
+      <div class="col-right">
+        <section id="outfit-panel" class="card outfit-panel" hidden>
+          <div class="outfit-top">
+            <h2 class="card-title">오늘의 추천 옷차림</h2>
+            <span id="outfit-temp-range" class="range-badge">기온 --°C ~ --°C</span>
+          </div>
 
-    <!-- 옷차림 추천 -->
-    <section id="outfit" class="card reco" hidden>
-      <h2 class="reco-title"><span class="reco-ico">👕</span>오늘의 옷차림</h2>
-      <div class="outfit-head">
-        <span id="outfit-emoji" class="outfit-emoji">🧥</span>
-        <div>
-          <p id="outfit-level" class="outfit-level">—</p>
-          <p id="outfit-summary" class="outfit-summary">—</p>
-        </div>
-      </div>
-      <ul id="outfit-items" class="tag-list"></ul>
-    </section>
+          <div class="outfit-periods">
+            <div class="period"><span class="period-label">지금</span><span id="period-now" class="period-temp">--°</span></div>
+            <div class="period"><span class="period-label">낮 (최고)</span><span id="period-max" class="period-temp">--°</span></div>
+            <div class="period"><span class="period-label">밤 (21시)</span><span id="period-night" class="period-temp">--°</span></div>
+          </div>
 
-    <!-- 준비물 추천 -->
-    <section id="gear" class="card reco" hidden>
-      <h2 class="reco-title"><span class="reco-ico">🎒</span>챙기면 좋아요</h2>
-      <ul id="gear-items" class="gear-list"></ul>
-      <p id="gear-empty" class="gear-empty" hidden>특별히 챙길 건 없어요. 가볍게 다녀오세요 😊</p>
-    </section>
+          <div class="outfit-headline">
+            <div class="outfit-headline-text">
+              <h3 id="outfit-level" class="outfit-level">—</h3>
+              <p id="outfit-summary" class="outfit-summary">—</p>
+              <div class="outfit-badges">
+                <span class="obadge"><span class="obadge-ico">🌡️</span><span id="outfit-range-badge">--°C</span></span>
+                <span class="obadge"><span class="obadge-ico">🗓️</span><span id="outfit-season">—</span></span>
+                <span class="obadge"><span class="obadge-ico">🎽</span><span id="outfit-style">캐주얼</span></span>
+              </div>
+            </div>
+            <div id="outfit-emoji" class="outfit-illust" aria-hidden="true"></div>
+          </div>
+
+          <div class="outfit-items-block">
+            <h3 class="mini-title">추천 아이템</h3>
+            <ul id="outfit-items" class="item-grid"></ul>
+          </div>
+
+          <!-- 준비물 (추천 아이템 아래) -->
+          <div id="gear-block" class="gear-block">
+            <h3 class="mini-title">챙기면 좋아요</h3>
+            <ul id="gear-items" class="gear-list"></ul>
+            <p id="gear-empty" class="gear-empty" hidden>특별히 챙길 건 없어요. 가볍게 다녀오세요 😊</p>
+          </div>
+        </section>
+
+        <!-- 즐겨찾기 안내 (UI만, 동작은 다음 단계) -->
+        <section class="card fav-cta">
+          <div>
+            <p class="fav-cta-title">🔖 관심 지역을 즐겨찾기에 추가해보세요</p>
+            <p class="fav-cta-desc">자주 가는 지역을 저장하면 날씨를 한눈에 비교할 수 있어요.</p>
+          </div>
+          <button class="btn-dark" type="button" disabled title="다음 단계에서 제공됩니다">즐겨찾기 보기</button>
+        </section>
+      </div><!-- /col-right -->
+    </div><!-- /dashboard -->
 
     </div><!-- /panel-weather -->
 
