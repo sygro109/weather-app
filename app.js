@@ -3,9 +3,8 @@
    (API 키 불필요, 비상업 무료)
    ────────────────────────────────────────────── */
 
-// 시/도 대표 좌표 (도청·시청 소재지 기준)
-// 지역(시/도)만 선택하면 바로 날씨를 조회합니다.
-const PROVINCES = [
+// 국내 시/도 대표 좌표 (도청·시청 소재지 기준)
+const DOMESTIC = [
   { name: "서울특별시",     lat: 37.5663, lon: 126.9779 },
   { name: "부산광역시",     lat: 35.1799, lon: 129.0752 },
   { name: "대구광역시",     lat: 35.8714, lon: 128.6014 },
@@ -24,6 +23,51 @@ const PROVINCES = [
   { name: "경상남도",       lat: 35.2383, lon: 128.6924 },
   { name: "제주특별자치도", lat: 33.4890, lon: 126.4983 },
 ];
+
+// 해외 주요 도시 (여행 많이 가는 도시 위주) — 대륙별로 묶어 보기 편하게
+const OVERSEAS = [
+  // 동아시아
+  { name: "🇯🇵 도쿄",        lat: 35.6762, lon: 139.6503 },
+  { name: "🇯🇵 오사카",      lat: 34.6937, lon: 135.5023 },
+  { name: "🇯🇵 후쿠오카",    lat: 33.5902, lon: 130.4017 },
+  { name: "🇯🇵 삿포로",      lat: 43.0618, lon: 141.3545 },
+  { name: "🇨🇳 베이징",      lat: 39.9042, lon: 116.4074 },
+  { name: "🇨🇳 상하이",      lat: 31.2304, lon: 121.4737 },
+  { name: "🇭🇰 홍콩",        lat: 22.3193, lon: 114.1694 },
+  { name: "🇹🇼 타이베이",    lat: 25.0330, lon: 121.5654 },
+  // 동남아시아
+  { name: "🇹🇭 방콕",        lat: 13.7563, lon: 100.5018 },
+  { name: "🇻🇳 다낭",        lat: 16.0544, lon: 108.2022 },
+  { name: "🇻🇳 하노이",      lat: 21.0278, lon: 105.8342 },
+  { name: "🇸🇬 싱가포르",    lat: 1.3521,  lon: 103.8198 },
+  { name: "🇮🇩 발리",        lat: -8.4095, lon: 115.1889 },
+  { name: "🇵🇭 세부",        lat: 10.3157, lon: 123.8854 },
+  { name: "🇲🇾 쿠알라룸푸르", lat: 3.1390,  lon: 101.6869 },
+  // 유럽
+  { name: "🇬🇧 런던",        lat: 51.5074, lon: -0.1278 },
+  { name: "🇫🇷 파리",        lat: 48.8566, lon: 2.3522 },
+  { name: "🇮🇹 로마",        lat: 41.9028, lon: 12.4964 },
+  { name: "🇪🇸 바르셀로나",  lat: 41.3851, lon: 2.1734 },
+  { name: "🇨🇭 취리히",      lat: 47.3769, lon: 8.5417 },
+  { name: "🇨🇿 프라하",      lat: 50.0755, lon: 14.4378 },
+  { name: "🇳🇱 암스테르담",  lat: 52.3676, lon: 4.9041 },
+  { name: "🇹🇷 이스탄불",    lat: 41.0082, lon: 28.9784 },
+  // 미주
+  { name: "🇺🇸 뉴욕",        lat: 40.7128, lon: -74.0060 },
+  { name: "🇺🇸 로스앤젤레스", lat: 34.0522, lon: -118.2437 },
+  { name: "🇺🇸 하와이(호놀룰루)", lat: 21.3069, lon: -157.8583 },
+  { name: "🇺🇸 라스베이거스", lat: 36.1699, lon: -115.1398 },
+  { name: "🇨🇦 밴쿠버",      lat: 49.2827, lon: -123.1207 },
+  // 오세아니아
+  { name: "🇦🇺 시드니",      lat: -33.8688, lon: 151.2093 },
+  { name: "🇦🇺 멜버른",      lat: -37.8136, lon: 144.9631 },
+  { name: "🇬🇺 괌",          lat: 13.4443, lon: 144.7937 },
+  // 중동
+  { name: "🇦🇪 두바이",      lat: 25.2048, lon: 55.2708 },
+];
+
+// 하위 호환: 기존 코드가 PROVINCES를 참조하므로 국내를 가리키게 유지
+const PROVINCES = DOMESTIC;
 
 // WMO 날씨 코드 → 아이콘 + 한글 설명
 // 참고: Open-Meteo weather_code (WMO 코드) 매핑
@@ -89,10 +133,21 @@ function gradeOf(value, table) {
 
 const $ = (id) => document.getElementById(id);
 
-// 1) 시/도 드롭다운 채우기
+// 현재 지역 모드: "domestic" | "overseas" | "geo"
+let regionMode = "domestic";
+
+// 현재 모드에 해당하는 지역 목록 반환
+function currentList() {
+  return regionMode === "overseas" ? OVERSEAS : DOMESTIC;
+}
+
+// 1) 지역 드롭다운 채우기 (현재 모드 기준)
 function fillProvinces() {
   const select = $("province");
-  PROVINCES.forEach((p, i) => {
+  const list = currentList();
+  const placeholder = regionMode === "overseas" ? "해외 도시를 선택하세요" : "지역을 선택하세요";
+  select.innerHTML = `<option value="" disabled selected>${placeholder}</option>`;
+  list.forEach((p, i) => {
     const opt = document.createElement("option");
     opt.value = String(i);
     opt.textContent = p.name;
@@ -125,7 +180,8 @@ async function fetchWeather(region) {
     "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
   );
   url.searchParams.set("forecast_days", "7");
-  url.searchParams.set("timezone", "Asia/Seoul");
+  // auto: 좌표의 현지 시간대 자동 적용 (국내=한국시각, 해외=현지시각)
+  url.searchParams.set("timezone", "auto");
 
   const res = await fetch(url);
   if (!res.ok) throw new Error(`서버 응답 오류 (${res.status})`);
@@ -140,7 +196,7 @@ async function fetchAirQuality(region) {
   url.searchParams.set("latitude", region.lat);
   url.searchParams.set("longitude", region.lon);
   url.searchParams.set("current", "pm2_5,pm10");
-  url.searchParams.set("timezone", "Asia/Seoul");
+  url.searchParams.set("timezone", "auto");
 
   const res = await fetch(url);
   if (!res.ok) throw new Error(`대기질 응답 오류 (${res.status})`);
@@ -563,9 +619,9 @@ let lastRegion = null;
 
 // 좌표에서 가장 가까운 시/도를 찾아 이름으로 쓴다 (역지오코딩 없이 라벨만 근사)
 function nearestProvince(lat, lon) {
-  let best = PROVINCES[0];
+  let best = DOMESTIC[0];
   let bestDist = Infinity;
-  for (const p of PROVINCES) {
+  for (const p of DOMESTIC) {
     const dLat = p.lat - lat;
     const dLon = p.lon - lon;
     const dist = dLat * dLat + dLon * dLon; // 비교용이라 제곱거리로 충분
@@ -606,15 +662,16 @@ async function loadRegion(region) {
   }
 }
 
-// 5-1) 드롭다운에서 선택된 지역 조회
+// 5-1) 드롭다운에서 선택된 지역 조회 (현재 모드 목록 기준)
 function loadSelected() {
   const pIdx = $("province").value;
   if (pIdx === "") {
     setStatus("지역을 선택해 주세요.");
     return;
   }
-  const province = PROVINCES[Number(pIdx)];
-  loadRegion({ name: province.name, lat: province.lat, lon: province.lon });
+  const list = currentList();
+  const place = list[Number(pIdx)];
+  loadRegion({ name: place.name, lat: place.lat, lon: place.lon });
 }
 
 // 5-2) 새로고침: 마지막으로 본 지역을 다시 조회 (없으면 드롭다운 선택 기준)
@@ -652,46 +709,85 @@ function loadByGeolocation() {
   );
 }
 
-// 빠른 지역 칩: 현재 위치 + 자주 찾는 도시 몇 개
+// 빠른 지역 칩: 현재 모드(국내/해외)의 자주 찾는 도시 몇 개
+// 현재 위치는 상단 세그먼트에서 담당하므로 여기선 제외
+const QUICK = {
+  domestic: [
+    { full: "서울특별시", short: "서울" },
+    { full: "부산광역시", short: "부산" },
+    { full: "대구광역시", short: "대구" },
+    { full: "제주특별자치도", short: "제주" },
+  ],
+  overseas: [
+    { full: "🇯🇵 도쿄", short: "🇯🇵 도쿄" },
+    { full: "🇹🇭 방콕", short: "🇹🇭 방콕" },
+    { full: "🇻🇳 다낭", short: "🇻🇳 다낭" },
+    { full: "🇫🇷 파리", short: "🇫🇷 파리" },
+  ],
+};
+
 function fillQuickRegions() {
   const wrap = $("quick-regions");
   if (!wrap) return;
-  // 현재 위치 칩
-  const geoChip = document.createElement("button");
-  geoChip.type = "button";
-  geoChip.className = "chip chip-geo";
-  geoChip.textContent = "📍 현재 위치";
-  geoChip.addEventListener("click", loadByGeolocation);
-  wrap.appendChild(geoChip);
+  wrap.innerHTML = "";
+  if (regionMode === "geo") return; // 현재 위치 모드에선 빠른 칩 숨김
 
-  // 자주 찾는 시/도 (PROVINCES에서 이름으로 인덱스를 찾아 드롭다운과 연동)
-  const quick = ["서울특별시", "부산광역시", "대구광역시", "제주특별자치도"];
-  const shortName = { "서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "제주특별자치도": "제주" };
-  quick.forEach((full) => {
-    const idx = PROVINCES.findIndex((p) => p.name === full);
+  const list = currentList();
+  const quick = QUICK[regionMode] || [];
+  quick.forEach(({ full, short }) => {
+    const idx = list.findIndex((p) => p.name === full);
     if (idx < 0) return;
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "chip";
-    chip.textContent = shortName[full] || full;
+    chip.textContent = short;
     chip.addEventListener("click", () => {
-      $("province").value = String(idx);  // 드롭다운도 같이 선택되게
-      loadRegion({ name: PROVINCES[idx].name, lat: PROVINCES[idx].lat, lon: PROVINCES[idx].lon });
+      $("province").value = String(idx);
+      loadRegion({ name: list[idx].name, lat: list[idx].lat, lon: list[idx].lon });
     });
     wrap.appendChild(chip);
   });
 }
 
+// 세그먼트(현재위치/국내/해외) 전환
+function setRegionMode(mode) {
+  regionMode = mode;
+  // 세그먼트 버튼 활성 표시
+  document.querySelectorAll(".region-seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.mode === mode);
+  });
+
+  const searchRow = $("search-row");
+  if (mode === "geo") {
+    // 현재 위치 모드: 드롭다운 숨기고 바로 위치 조회
+    if (searchRow) searchRow.hidden = true;
+    fillQuickRegions();
+    loadByGeolocation();
+  } else {
+    // 국내/해외 모드: 드롭다운을 해당 목록으로 채움
+    if (searchRow) searchRow.hidden = false;
+    fillProvinces();
+    fillQuickRegions();
+    setStatus(mode === "overseas" ? "해외 도시를 선택해 주세요." : "지역을 선택해 주세요.");
+  }
+}
+
 // 6) 이벤트 연결
 function init() {
+  regionMode = "domestic";
   fillProvinces();
   fillQuickRegions();
 
-  // 지역(시/도)을 고르면 바로 조회
+  // 현재위치 / 국내 / 해외 세그먼트
+  document.querySelectorAll(".region-seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => setRegionMode(btn.dataset.mode));
+  });
+
+  // 지역을 고르면 바로 조회
   $("province").addEventListener("change", loadSelected);
   // 새로고침은 마지막으로 본 지역(선택 지역 또는 현재 위치)을 다시 조회
   $("refresh").addEventListener("click", refreshWeather);
-  // 현재 위치로 날씨 보기
+  // (숨은) 현재 위치 버튼도 호환 유지
   $("geolocate").addEventListener("click", loadByGeolocation);
 }
 

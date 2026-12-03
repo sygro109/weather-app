@@ -45,16 +45,25 @@
         <!-- 지역 선택 -->
         <section class="card">
           <h2 class="card-title">어디 날씨가 궁금하신가요?</h2>
-          <div class="search-row">
+
+          <!-- 현재위치 / 국내 / 해외 -->
+          <div class="region-seg" id="region-seg" role="tablist">
+            <button class="region-seg-btn" id="seg-geo" type="button" data-mode="geo">📍 현재 위치</button>
+            <button class="region-seg-btn active" id="seg-domestic" type="button" data-mode="domestic">🇰🇷 국내</button>
+            <button class="region-seg-btn" id="seg-overseas" type="button" data-mode="overseas">🌏 해외</button>
+          </div>
+
+          <div class="search-row" id="search-row">
             <span class="search-ico">📍</span>
             <select id="province" class="search-select">
               <option value="" disabled selected>지역을 선택하세요</option>
             </select>
-            <button id="geolocate" class="icon-btn" type="button" title="현재 위치로 날씨 보기">🎯</button>
             <button id="refresh" class="icon-btn" type="button" title="새로고침">🔄</button>
           </div>
           <div id="quick-regions" class="quick-regions"></div>
           <p id="status" class="status" role="status" aria-live="polite">지역을 선택하거나 현재 위치를 눌러 주세요.</p>
+          <!-- 기존 현재위치 버튼: 세그먼트가 대신하므로 숨김(로직 호환용) -->
+          <button id="geolocate" type="button" hidden>현재 위치</button>
         </section>
 
         <!-- 현재 날씨 + 시간별 -->
