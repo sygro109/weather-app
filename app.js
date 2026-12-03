@@ -406,17 +406,28 @@ function renderGear(data) {
   $("gear").hidden = false;
 }
 
-// 5) 선택된 지역의 날씨 로드
-async function loadSelected() {
-  const pIdx = $("province").value;
-  if (pIdx === "") {
-    setStatus("지역을 선택해 주세요.");
-    return;
+// 마지막으로 조회한 지역 (새로고침이 현재 위치/선택 지역을 그대로 다시 조회하게 함)
+let lastRegion = null;
+
+// 좌표에서 가장 가까운 시/도를 찾아 이름으로 쓴다 (역지오코딩 없이 라벨만 근사)
+function nearestProvince(lat, lon) {
+  let best = PROVINCES[0];
+  let bestDist = Infinity;
+  for (const p of PROVINCES) {
+    const dLat = p.lat - lat;
+    const dLon = p.lon - lon;
+    const dist = dLat * dLat + dLon * dLon; // 비교용이라 제곱거리로 충분
+    if (dist < bestDist) { bestDist = dist; best = p; }
   }
-  const province = PROVINCES[Number(pIdx)];
-  const region = { name: province.name, lat: province.lat, lon: province.lon };
+  return best;
+}
+
+// 5) 주어진 지역(region = {name, lat, lon})의 날씨 로드 — 선택/현재위치 공통
+async function loadRegion(region) {
+  lastRegion = region;
   setStatus(`${region.name}의 날씨를 불러오는 중...`);
   $("refresh").disabled = true;
+  $("geolocate").disabled = true;
   try {
     // 날씨와 미세먼지를 동시에 요청 (미세먼지 실패는 날씨 조회를 막지 않음)
     const [data, airResult] = await Promise.all([
@@ -441,7 +452,54 @@ async function loadSelected() {
     setStatus(`날씨를 불러오지 못했어요: ${err.message}`, true);
   } finally {
     $("refresh").disabled = false;
+    $("geolocate").disabled = false;
   }
+}
+
+// 5-1) 드롭다운에서 선택된 지역 조회
+function loadSelected() {
+  const pIdx = $("province").value;
+  if (pIdx === "") {
+    setStatus("지역을 선택해 주세요.");
+    return;
+  }
+  const province = PROVINCES[Number(pIdx)];
+  loadRegion({ name: province.name, lat: province.lat, lon: province.lon });
+}
+
+// 5-2) 새로고침: 마지막으로 본 지역을 다시 조회 (없으면 드롭다운 선택 기준)
+function refreshWeather() {
+  if (lastRegion) loadRegion(lastRegion);
+  else loadSelected();
+}
+
+// 5-3) 현재 위치(브라우저 Geolocation)로 조회
+function loadByGeolocation() {
+  if (!navigator.geolocation) {
+    setStatus("이 브라우저에서는 현재 위치를 쓸 수 없어요. 지역을 직접 선택해 주세요.", true);
+    return;
+  }
+  setStatus("현재 위치를 확인하는 중...");
+  $("geolocate").disabled = true;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const { latitude, longitude } = pos.coords;
+      // 실제 날씨는 GPS 좌표로 조회하고, 이름표는 가장 가까운 시/도로 표시
+      const near = nearestProvince(latitude, longitude);
+      $("geolocate").disabled = false;
+      $("province").selectedIndex = 0; // 드롭다운 선택은 초기화(현재 위치 모드임을 명확히)
+      loadRegion({ name: `📍 내 위치 (${near.name} 부근)`, lat: latitude, lon: longitude });
+    },
+    (err) => {
+      $("geolocate").disabled = false;
+      const msg =
+        err.code === err.PERMISSION_DENIED
+          ? "위치 권한이 거부되었어요. 지역을 직접 선택해 주세요."
+          : "현재 위치를 가져오지 못했어요. 지역을 직접 선택해 주세요.";
+      setStatus(msg, true);
+    },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+  );
 }
 
 // 6) 이벤트 연결
@@ -450,7 +508,10 @@ function init() {
 
   // 지역(시/도)을 고르면 바로 조회
   $("province").addEventListener("change", loadSelected);
-  $("refresh").addEventListener("click", loadSelected);
+  // 새로고침은 마지막으로 본 지역(선택 지역 또는 현재 위치)을 다시 조회
+  $("refresh").addEventListener("click", refreshWeather);
+  // 현재 위치로 날씨 보기
+  $("geolocate").addEventListener("click", loadByGeolocation);
 }
 
 init();
