@@ -3,32 +3,26 @@
    기존 style.css의 CSS 변수(--brand, --line, --sub 등)를 재사용
    ────────────────────────────────────────────── */
 
-/* 탭 */
+/* 탭 (상단바 안, 밑줄형) */
 .tabs {
   display: flex;
-  gap: 6px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 6px;
-  box-shadow: var(--shadow);
+  gap: 22px;
 }
 .tab {
-  flex: 1;
   border: 0;
-  border-radius: 8px;
-  padding: 10px 12px;
+  border-bottom: 2px solid transparent;
+  padding: 6px 2px;
   font: inherit;
   font-weight: 700;
   color: var(--sub);
   background: transparent;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: color 0.15s, border-color 0.15s;
 }
 .tab:hover { color: var(--text); }
 .tab.active {
-  background: var(--brand);
-  color: #fff;
+  color: var(--text);
+  border-bottom-color: var(--text);
 }
 
 .tab-panel {

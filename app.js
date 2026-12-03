@@ -160,12 +160,11 @@ function renderAir(air) {
 
   const b25 = $("air-pm25-grade");
   const b10 = $("air-pm10-grade");
-  b25.textContent = g25.label;
-  b10.textContent = g10.label;
+  // 뱃지 텍스트를 "초미세 좋음"처럼 읽기 쉽게
+  b25.textContent = `초미세 ${g25.label}`;
+  b10.textContent = `미세 ${g10.label}`;
   b25.className = `air-badge ${g25.cls}`;
   b10.className = `air-badge ${g10.cls}`;
-
-  $("air").hidden = false;
 }
 
 function airError() {
@@ -174,9 +173,9 @@ function airError() {
   $("air-pm10").textContent = "– ";
   $("air-pm25-grade").textContent = "조회 실패";
   $("air-pm25-grade").className = "air-badge";
-  $("air-pm10-grade").textContent = "조회 실패";
+  $("air-pm10-grade").textContent = "미세 –";
   $("air-pm10-grade").className = "air-badge";
-  $("air").hidden = false;
+  $("air-pm25-grade").textContent = "초미세 –";
 }
 
 // 4-B) 시간별(앞으로 24시간) 그리기
@@ -184,41 +183,48 @@ function renderHourly(data) {
   const h = data.hourly;
   const wrap = $("hourly-list");
   wrap.innerHTML = "";
-  if (!h || !h.time) {
-    $("hourly").hidden = true;
-    return;
-  }
+  if (!h || !h.time) return;
 
+  // 목업처럼 몇 개 구간만 간결하게: 지금, +3h, +6h, +9h, 내일 같은 시각
   const now = new Date(data.current.time);
   let start = h.time.findIndex((t) => new Date(t) >= now);
   if (start < 0) start = 0;
-  const end = Math.min(start + 24, h.time.length);
+  const offsets = [0, 3, 6, 9, 24, 48];
 
-  for (let i = start; i < end; i++) {
+  for (const off of offsets) {
+    const i = start + off;
+    if (i >= h.time.length) break;
     const t = new Date(h.time[i]);
     const [icon] = WEATHER_CODE[h.weather_code[i]] || ["❓"];
     const temp = Math.round(h.temperature_2m[i]);
     const pop = h.precipitation_probability ? h.precipitation_probability[i] : null;
 
+    // 라벨: 오늘이면 "지금", 날짜가 넘어가면 "내일", 그 외는 "HH시"
+    const sameDay = t.getDate() === now.getDate();
+    let label;
+    if (off === 0) label = "지금";
+    else if (!sameDay && t.getDate() === new Date(now.getTime() + 864e5).getDate()) label = "내일";
+    else if (!sameDay) label = `${t.getMonth() + 1}/${t.getDate()}`;
+    else label = `${String(t.getHours()).padStart(2, "0")}시`;
+
     const item = document.createElement("div");
     item.className = "hour-item";
     item.innerHTML =
-      `<span class="hour-time">${String(t.getHours()).padStart(2, "0")}시</span>` +
+      `<span class="hour-time">${label}</span>` +
       `<span class="hour-icon">${icon}</span>` +
       `<span class="hour-temp">${temp}°</span>` +
       `<span class="hour-pop">${pop == null ? "" : "💧" + pop + "%"}</span>`;
     wrap.appendChild(item);
   }
-  $("hourly").hidden = false;
 }
 
-// 4-C) 주간(7일) 그리기
+// 4-C) 주간(7일) 그리기 — 1단계 대시보드엔 주간 영역이 없으면 건너뜀
 function renderDaily(data) {
   const d = data.daily;
   const wrap = $("daily-list");
+  if (!wrap) return; // 이 화면에 주간 리스트 DOM이 없으면 아무 것도 안 함
   wrap.innerHTML = "";
   if (!d || !d.time) {
-    $("daily").hidden = true;
     return;
   }
 
@@ -241,7 +247,6 @@ function renderDaily(data) {
       `<span class="day-temp"><b>${tmax}°</b> <span class="day-min">${tmin}°</span></span>`;
     wrap.appendChild(row);
   }
-  $("daily").hidden = false;
 }
 
 // 4) 화면에 그리기
@@ -327,18 +332,148 @@ function pickOutfit(feelsTemp) {
   return OUTFIT_LEVELS.find((lv) => feelsTemp <= lv.max) || OUTFIT_LEVELS[OUTFIT_LEVELS.length - 1];
 }
 
+// 체감 기온 → 계절/스타일/권장 범위 라벨 (뱃지용)
+function outfitMeta(feels) {
+  if (feels <= 4)  return { season: "한겨울", style: "보온", range: "~4°C" };
+  if (feels <= 9)  return { season: "겨울",   style: "따뜻", range: "5~9°C" };
+  if (feels <= 16) return { season: "환절기", style: "레이어드", range: "10~16°C" };
+  if (feels <= 22) return { season: "봄·가을", style: "캐주얼", range: "17~22°C" };
+  if (feels <= 27) return { season: "초여름", style: "가벼움", range: "23~27°C" };
+  return { season: "여름", style: "시원하게", range: "28°C~" };
+}
+
+// 아이템 텍스트("👕 반팔")를 아이콘/이름으로 분리
+function splitItem(text) {
+  const parts = String(text).trim().split(/\s+/);
+  const ico = parts[0];
+  const name = parts.slice(1).join(" ") || text;
+  return { ico, name };
+}
+
+// 체감 기온 → 마네킹에 입힐 옷 구성 (SVG로 겹쳐 그린다)
+// top: 상의 종류, sleeve: 소매 길이, bottom: 하의, outer: 외투 유무, 색상(톤)
+function outfitStyle(feels) {
+  // 공통 피부/머리 색
+  const skin = "#f1c9a5", hair = "#4a3b2f";
+  if (feels <= 4) {
+    // 한겨울: 두꺼운 외투 + 긴바지 + 목도리 + 부츠
+    return { skin, hair, outer: "#4b5563", top: "#6b7280", sleeve: "long", bottom: "#374151", bottomLen: "long", shoe: "#3f3f46", scarf: "#d1495b", shorts: false };
+  }
+  if (feels <= 9) {
+    // 겨울: 코트 + 긴바지
+    return { skin, hair, outer: "#7c5e48", top: "#a8743f", sleeve: "long", bottom: "#4b5563", bottomLen: "long", shoe: "#5b4636", scarf: null, shorts: false };
+  }
+  if (feels <= 16) {
+    // 환절기: 가디건/자켓 + 긴팔 + 긴바지
+    return { skin, hair, outer: "#6b8e9e", top: "#e2e8f0", sleeve: "long", bottom: "#64748b", bottomLen: "long", shoe: "#8b8378", scarf: null, shorts: false };
+  }
+  if (feels <= 22) {
+    // 봄·가을: 긴팔 + 긴바지, 외투 없음
+    return { skin, hair, outer: null, top: "#5a8f6b", sleeve: "long", bottom: "#7a6f63", bottomLen: "long", shoe: "#9a8f80", scarf: null, shorts: false };
+  }
+  if (feels <= 27) {
+    // 초여름: 반팔 + 면바지
+    return { skin, hair, outer: null, top: "#ef8354", sleeve: "short", bottom: "#c9b79c", bottomLen: "long", shoe: "#e8e0d4", scarf: null, shorts: false };
+  }
+  // 여름: 반팔 + 반바지
+  return { skin, hair, outer: null, top: "#f4a259", sleeve: "short", bottom: "#d8c3a5", bottomLen: "short", shoe: "#ececec", scarf: null, shorts: true };
+}
+
+// 옷 구성을 SVG 문자열로 — 단순한 2D 마네킹 (머리/몸통/팔/다리에 옷을 겹침)
+function mannequinSVG(feels) {
+  const s = outfitStyle(feels);
+  const sleeveLong = s.sleeve === "long";
+  const legLong = s.bottomLen === "long";
+
+  // 좌표 기준 viewBox 100x160
+  const parts = [];
+  // 다리(피부 or 반바지 아래 노출)
+  parts.push(`<rect x="40" y="108" width="8" height="${legLong ? 34 : 18}" rx="4" fill="${s.skin}"/>`);
+  parts.push(`<rect x="52" y="108" width="8" height="${legLong ? 34 : 18}" rx="4" fill="${s.skin}"/>`);
+  // 하의 (긴바지 or 반바지)
+  const bottomH = legLong ? 42 : 22;
+  parts.push(`<path d="M38 96 h24 v${bottomH} h-9 v-${bottomH - 4} h-6 v${bottomH - 4} h-9 z" fill="${s.bottom}"/>`);
+  // 신발
+  parts.push(`<rect x="38" y="${legLong ? 140 : 124}" width="12" height="7" rx="3" fill="${s.shoe}"/>`);
+  parts.push(`<rect x="50" y="${legLong ? 140 : 124}" width="12" height="7" rx="3" fill="${s.shoe}"/>`);
+  // 팔 (피부)
+  parts.push(`<rect x="24" y="58" width="7" height="${sleeveLong ? 40 : 20}" rx="3.5" fill="${s.skin}"/>`);
+  parts.push(`<rect x="69" y="58" width="7" height="${sleeveLong ? 40 : 20}" rx="3.5" fill="${s.skin}"/>`);
+  // 상의 몸통
+  parts.push(`<rect x="32" y="54" width="36" height="46" rx="10" fill="${s.top}"/>`);
+  // 소매 (상의 색)
+  const sleeveH = sleeveLong ? 40 : 18;
+  parts.push(`<rect x="24" y="56" width="8" height="${sleeveH}" rx="4" fill="${s.top}"/>`);
+  parts.push(`<rect x="68" y="56" width="8" height="${sleeveH}" rx="4" fill="${s.top}"/>`);
+  // 외투 (상의 위에 열린 형태로 양옆)
+  if (s.outer) {
+    parts.push(`<rect x="28" y="54" width="10" height="48" rx="6" fill="${s.outer}"/>`);
+    parts.push(`<rect x="62" y="54" width="10" height="48" rx="6" fill="${s.outer}"/>`);
+  }
+  // 목도리
+  if (s.scarf) {
+    parts.push(`<rect x="40" y="50" width="20" height="8" rx="4" fill="${s.scarf}"/>`);
+    parts.push(`<rect x="46" y="54" width="7" height="16" rx="3" fill="${s.scarf}"/>`);
+  }
+  // 목
+  parts.push(`<rect x="46" y="44" width="8" height="10" fill="${s.skin}"/>`);
+  // 머리
+  parts.push(`<circle cx="50" cy="34" r="14" fill="${s.skin}"/>`);
+  // 머리카락
+  parts.push(`<path d="M36 34 a14 14 0 0 1 28 0 v-2 a14 10 0 0 0 -28 0 z" fill="${s.hair}"/>`);
+
+  return `<svg viewBox="0 0 100 160" width="100%" height="100%" role="img" aria-label="오늘의 옷차림 마네킹" xmlns="http://www.w3.org/2000/svg">${parts.join("")}</svg>`;
+}
+
 function renderOutfit(data) {
   const c = data.current;
   const o = pickOutfit(c.apparent_temperature);
+  const meta = outfitMeta(c.apparent_temperature);
 
-  $("outfit-emoji").textContent = o.emoji;
-  $("outfit-level").textContent = `${o.level} (체감 ${Math.round(c.apparent_temperature)}°C)`;
+  // 큰 일러스트: 체감 기온에 맞춰 옷 입힌 마네킹(SVG)
+  $("outfit-emoji").innerHTML = mannequinSVG(c.apparent_temperature);
+  $("outfit-level").textContent = o.level;
   $("outfit-summary").textContent = o.summary;
+
+  // 뱃지
+  $("outfit-range-badge").textContent = meta.range;
+  $("outfit-season").textContent = meta.season;
+  $("outfit-style").textContent = meta.style;
+
+  // 기온 범위(오늘 최저~최고)
+  const d = data.daily;
+  if (d && d.temperature_2m_min && d.temperature_2m_max) {
+    $("outfit-temp-range").textContent =
+      `기온 ${Math.round(d.temperature_2m_min[0])}°C ~ ${Math.round(d.temperature_2m_max[0])}°C`;
+  }
+
+  // 3구간: 지금 / 낮(최고) / 밤(21시)
+  $("period-now").textContent = `${Math.round(c.temperature_2m)}°`;
+  if (d && d.temperature_2m_max) $("period-max").textContent = `${Math.round(d.temperature_2m_max[0])}°`;
+  const nightTemp = hourAt(data, 21);
+  $("period-night").textContent = nightTemp == null ? "--°" : `${Math.round(nightTemp)}°`;
+
+  // 추천 아이템을 아이콘+이름 카드로
   $("outfit-items").innerHTML = o.items
-    .map((it) => `<li>${it}</li>`)
+    .map((it) => {
+      const { ico, name } = splitItem(it);
+      return `<li><span class="item-ico">${ico}</span><span class="item-name">${name}</span></li>`;
+    })
     .join("");
 
-  $("outfit").hidden = false;
+  $("outfit-panel").hidden = false;
+}
+
+// 오늘의 특정 시각(hour) 기온을 hourly에서 찾는다. 없으면 null.
+function hourAt(data, hour) {
+  const h = data.hourly;
+  if (!h || !h.time) return null;
+  const today = new Date(data.current.time);
+  for (let i = 0; i < h.time.length; i++) {
+    const t = new Date(h.time[i]);
+    if (t.getDate() === today.getDate() && t.getHours() === hour) return h.temperature_2m[i];
+  }
+  return null;
 }
 
 /* ──────────────────────────────────────────────
@@ -403,7 +538,24 @@ function renderGear(data) {
       )
       .join("");
   }
-  $("gear").hidden = false;
+}
+
+// 오늘의 한 줄 팁 — 날씨/기온에 맞춘 짧은 생활 조언
+function renderTip(data) {
+  const c = data.current;
+  const code = c.weather_code;
+  const feels = c.apparent_temperature;
+  let tip;
+  if (code >= 95) tip = "뇌우가 예상돼요. 급한 일이 아니면 외출을 미뤄 보세요.";
+  else if ((code >= 71 && code <= 77) || code === 85 || code === 86) tip = "눈길이 미끄러울 수 있어요. 바닥이 덜 미끄러운 신발이 좋아요.";
+  else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || c.precipitation > 0) tip = "비 소식이 있어요. 우산을 챙기면 든든해요.";
+  else if (feels >= 28) tip = "더운 날이에요. 수분을 자주 보충하고 햇볕을 피하세요.";
+  else if (feels <= 4) tip = "매우 추워요. 얇게 여러 겹 겹쳐 입으면 보온에 좋아요.";
+  else if (feels <= 9) tip = "쌀쌀해요. 겉옷 하나 더 챙기면 좋아요.";
+  else if (c.relative_humidity_2m >= 80) tip = "습도가 높아요. 통풍 잘 되는 옷이 쾌적해요.";
+  else tip = "활동하기 좋은 날씨예요. 얇은 겉옷 하나면 든든해요.";
+  $("tip-text").textContent = tip;
+  $("tip").hidden = false;
 }
 
 // 마지막으로 조회한 지역 (새로고침이 현재 위치/선택 지역을 그대로 다시 조회하게 함)
@@ -441,14 +593,12 @@ async function loadRegion(region) {
     else airError();
     renderOutfit(data);
     renderGear(data);
+    renderTip(data);
     setStatus(`${region.name}의 현재 날씨예요.`);
   } catch (err) {
     $("result").hidden = true;
-    $("air").hidden = true;
-    $("hourly").hidden = true;
-    $("daily").hidden = true;
-    $("outfit").hidden = true;
-    $("gear").hidden = true;
+    $("outfit-panel").hidden = true;
+    $("tip").hidden = true;
     setStatus(`날씨를 불러오지 못했어요: ${err.message}`, true);
   } finally {
     $("refresh").disabled = false;
@@ -502,9 +652,40 @@ function loadByGeolocation() {
   );
 }
 
+// 빠른 지역 칩: 현재 위치 + 자주 찾는 도시 몇 개
+function fillQuickRegions() {
+  const wrap = $("quick-regions");
+  if (!wrap) return;
+  // 현재 위치 칩
+  const geoChip = document.createElement("button");
+  geoChip.type = "button";
+  geoChip.className = "chip chip-geo";
+  geoChip.textContent = "📍 현재 위치";
+  geoChip.addEventListener("click", loadByGeolocation);
+  wrap.appendChild(geoChip);
+
+  // 자주 찾는 시/도 (PROVINCES에서 이름으로 인덱스를 찾아 드롭다운과 연동)
+  const quick = ["서울특별시", "부산광역시", "대구광역시", "제주특별자치도"];
+  const shortName = { "서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "제주특별자치도": "제주" };
+  quick.forEach((full) => {
+    const idx = PROVINCES.findIndex((p) => p.name === full);
+    if (idx < 0) return;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = shortName[full] || full;
+    chip.addEventListener("click", () => {
+      $("province").value = String(idx);  // 드롭다운도 같이 선택되게
+      loadRegion({ name: PROVINCES[idx].name, lat: PROVINCES[idx].lat, lon: PROVINCES[idx].lon });
+    });
+    wrap.appendChild(chip);
+  });
+}
+
 // 6) 이벤트 연결
 function init() {
   fillProvinces();
+  fillQuickRegions();
 
   // 지역(시/도)을 고르면 바로 조회
   $("province").addEventListener("change", loadSelected);
