@@ -31,7 +31,7 @@
       </div>
       <nav class="tabs" role="tablist">
         <button id="tab-weather" class="tab active" role="tab" aria-selected="true" aria-controls="panel-weather" type="button">오늘의 추천</button>
-        <button id="tab-ootd" class="tab" role="tab" aria-selected="false" aria-controls="panel-ootd" type="button">커뮤니티</button>
+        <button id="tab-ootd" class="tab" role="tab" aria-selected="false" aria-controls="panel-ootd" type="button">오늘의 코디</button>
       </nav>
     </header>
 
@@ -166,9 +166,45 @@
     <!-- OOTD 탭 -->
     <div id="panel-ootd" class="tab-panel" role="tabpanel" aria-labelledby="tab-ootd" hidden>
 
-      <!-- 글 작성 -->
-      <section class="card">
-        <h2 class="section-title">오늘의 착장 공유</h2>
+      <!-- 상단 히어로: 제목 + 소개 + 공유 버튼 -->
+      <section class="ootd-hero">
+        <div class="ootd-hero-text">
+          <span class="ootd-hero-badge">OOTD 커뮤니티</span>
+          <h2 class="ootd-hero-title">오늘의 스타일, 함께 공유해요 👕</h2>
+          <p class="ootd-hero-desc">다른 사람들의 오늘 착장을 구경하고,<br>나만의 코디도 공유해 보세요.</p>
+        </div>
+        <button id="ootd-open" class="ootd-share-btn" type="button">+ 오늘의 코디 공유하기</button>
+      </section>
+
+      <!-- 필터: 전체 / 최신순 / 인기순 / 지역별 + 게시글 수 -->
+      <div class="ootd-filters">
+        <div class="ootd-sort" role="tablist" aria-label="정렬·필터">
+          <button class="ootd-sort-btn active" data-sort="latest" type="button">🕐 최신순</button>
+          <button class="ootd-sort-btn" data-sort="popular" type="button">🔥 인기순</button>
+          <label class="ootd-region-wrap">
+            <span class="ootd-region-ico">📍</span>
+            <select id="ootd-filter-region" class="ootd-region-filter" aria-label="지역별 보기">
+              <option value="">지역별</option>
+            </select>
+          </label>
+        </div>
+        <span class="ootd-total">총 <span id="ootd-count">0</span>개의 게시글</span>
+      </div>
+
+      <!-- 게시글 갤러리 (기본 노출) -->
+      <p id="ootd-empty" class="ootd-empty">아직 게시글이 없어요. 첫 착장을 공유해 보세요!</p>
+      <div id="ootd-list" class="ootd-list"></div>
+
+    </div><!-- /panel-ootd -->
+
+    <!-- 글 작성 모달 -->
+    <div id="ootd-modal" class="ootd-modal" hidden>
+      <div class="ootd-modal-backdrop" data-close="1"></div>
+      <div class="ootd-modal-box" role="dialog" aria-modal="true" aria-labelledby="ootd-modal-title">
+        <div class="ootd-modal-head">
+          <h2 id="ootd-modal-title" class="section-title">오늘의 착장 공유</h2>
+          <button id="ootd-close" class="ootd-modal-close" type="button" aria-label="닫기">✕</button>
+        </div>
         <form id="ootd-form" class="ootd-form">
           <div class="ootd-field">
             <label for="ootd-region" class="label">지역</label>
@@ -199,16 +235,8 @@
           <button id="ootd-submit" class="btn btn-full" type="submit">게시하기</button>
           <p id="ootd-form-msg" class="status" role="status" aria-live="polite"></p>
         </form>
-      </section>
-
-      <!-- 게시글 목록 -->
-      <section class="card">
-        <h2 class="section-title">다른 사람들의 착장 <span id="ootd-count" class="section-sub"></span></h2>
-        <p id="ootd-empty" class="ootd-empty">아직 게시글이 없어요. 첫 착장을 공유해 보세요!</p>
-        <div id="ootd-list" class="ootd-list"></div>
-      </section>
-
-    </div><!-- /panel-ootd -->
+      </div>
+    </div>
 
     <footer class="footer">
       <p>데이터 제공: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (API 키 불필요, 비상업 무료)</p>

@@ -9,8 +9,43 @@
 
   const $ = (id) => document.getElementById(id);
   const STORE_KEY = "ootd-posts";
+  const LIKED_KEY = "ootd-liked";   // 이 기기에서 좋아요 누른 글 id 목록
   const MAX_WIDTH = 800;      // 사진 리사이즈 기준 가로폭(px)
   const JPEG_QUALITY = 0.8;
+
+  // 화면 필터 상태
+  let sortMode = "latest";    // latest | popular
+  let regionFilter = "";      // "" = 전체 지역
+
+  /* ---------- 좋아요 (기기당 localStorage) ---------- */
+  function loadLiked() {
+    try {
+      const raw = localStorage.getItem(LIKED_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr.map(String) : []);
+    } catch { return new Set(); }
+  }
+  let likedSet = loadLiked();
+  function saveLiked() {
+    try { localStorage.setItem(LIKED_KEY, JSON.stringify([...likedSet])); } catch {}
+  }
+  function hasLiked(id) { return likedSet.has(String(id)); }
+  // 글의 likes 수를 ±1 하고 기기 기록을 토글
+  function toggleLike(id) {
+    const posts = loadPosts();
+    const post = posts.find((p) => String(p.id) === String(id));
+    if (!post) return;
+    if (hasLiked(id)) {
+      post.likes = Math.max(0, (Number(post.likes) || 0) - 1);
+      likedSet.delete(String(id));
+    } else {
+      post.likes = (Number(post.likes) || 0) + 1;
+      likedSet.add(String(id));
+    }
+    savePosts(posts);
+    saveLiked();
+    render();
+  }
 
   // 시/도 대표 좌표 (날씨 탭 app.js의 PROVINCES와 동일)
   const REGIONS = [
@@ -145,58 +180,152 @@
     return `${Number(parts[1])}월 ${Number(parts[2])}일`;
   }
 
-  /* ---------- 목록 렌더 ---------- */
+  // "서울특별시" → "서울", "경기도" → "경기" 등 핀 뱃지용 짧은 이름
+  function shortRegion(name) {
+    if (!name) return "";
+    return String(name)
+      .replace(/특별자치시$|특별자치도$|특별시$|광역시$|자치도$|도$/u, "")
+      .trim() || name;
+  }
+
+  /* ---------- 목록 렌더 (필터·정렬 적용) ---------- */
   function render() {
-    const posts = loadPosts();
+    const all = loadPosts();
     const list = $("ootd-list");
     const empty = $("ootd-empty");
     const count = $("ootd-count");
 
-    count.textContent = posts.length ? `(${posts.length})` : "";
+    count.textContent = String(all.length);
+
+    // 1) 지역 필터
+    let posts = regionFilter ? all.filter((p) => p.region === regionFilter) : all.slice();
+
+    // 2) 정렬: 인기순(좋아요 내림차순, 동률이면 최신) / 최신순
+    if (sortMode === "popular") {
+      posts.sort((a, b) => {
+        const la = Number(a.likes) || 0, lb = Number(b.likes) || 0;
+        if (lb !== la) return lb - la;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+    } else {
+      posts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
 
     if (posts.length === 0) {
       empty.hidden = false;
+      empty.textContent = all.length
+        ? "이 조건에 맞는 게시글이 없어요."
+        : "아직 게시글이 없어요. 첫 착장을 공유해 보세요!";
       list.innerHTML = "";
       return;
     }
     empty.hidden = true;
 
-    // 최신 글이 위로
     list.innerHTML = posts
-      .slice()
-      .reverse()
-      .map((p) => `
+      .map((p) => {
+        const likes = Number(p.likes) || 0;
+        const liked = hasLiked(p.id);
+        const author = esc(p.author || "익명");
+        // 지역을 짧게 (서울특별시 → 서울, 경기도 → 경기)
+        const regionShort = shortRegion(p.region);
+        return `
         <article class="ootd-card" data-id="${p.id}">
-          <img class="ootd-card-img" src="${p.photo}" alt="착장 사진">
+          <div class="ootd-card-photo">
+            <img class="ootd-card-img" src="${p.photo}" alt="착장 사진">
+            ${regionShort ? `<span class="ootd-pin">📍 ${esc(regionShort)}</span>` : ""}
+          </div>
           <div class="ootd-card-body">
-            <div class="ootd-card-weather">
-              <span class="ootd-weather-tag">${esc(p.weather)}</span>
-              <span class="ootd-temp-tag">${esc(String(p.tempMax))}° / ${esc(String(p.tempMin))}°</span>
+            <div class="ootd-card-author-row">
+              <span class="ootd-avatar" aria-hidden="true">🧑</span>
+              <div class="ootd-author-text">
+                <span class="ootd-card-author">${author}</span>
+                <span class="ootd-card-date">${esc(formatPostDate(p.date))}</span>
+              </div>
             </div>
-            ${p.region ? `<p class="ootd-card-meta">${esc(p.region)} · ${esc(formatPostDate(p.date))}</p>` : ""}
             <p class="ootd-card-review">${esc(p.review)}</p>
             <div class="ootd-card-foot">
-              <span class="ootd-card-date">${formatDate(p.createdAt)} 작성</span>
-              <button class="ootd-del" type="button" data-id="${p.id}">삭제</button>
+              <span class="ootd-card-weather-mini">${esc(p.weather)} ${esc(String(p.tempMax))}°/${esc(String(p.tempMin))}°</span>
+              <div class="ootd-card-actions">
+                <button class="ootd-like ${liked ? "liked" : ""}" type="button" data-id="${p.id}" aria-pressed="${liked}" title="좋아요">
+                  ${liked ? "❤️" : "🤍"} <span class="ootd-like-count">${likes}</span>
+                </button>
+                <button class="ootd-del" type="button" data-id="${p.id}" title="삭제">🗑️</button>
+              </div>
             </div>
           </div>
-        </article>
-      `)
+        </article>`;
+      })
       .join("");
   }
 
-  /* ---------- 삭제 (이벤트 위임) ---------- */
-  function setupDelete() {
+  /* ---------- 지역 필터 드롭다운 채우기 (게시글에 있는 지역만) ---------- */
+  function fillRegionFilter() {
+    const sel = $("ootd-filter-region");
+    if (!sel) return;
+    const current = sel.value;
+    const regions = [...new Set(loadPosts().map((p) => p.region).filter(Boolean))];
+    sel.innerHTML = '<option value="">전체 지역</option>' +
+      regions.map((r) => `<option value="${esc(r)}">${esc(r)}</option>`).join("");
+    // 선택 유지 (해당 지역이 아직 있으면)
+    if ([...sel.options].some((o) => o.value === current)) sel.value = current;
+    else regionFilter = sel.value;
+  }
+
+  /* ---------- 카드 버튼 (삭제·좋아요, 이벤트 위임) ---------- */
+  function setupCardActions() {
     $("ootd-list").addEventListener("click", (e) => {
-      const btn = e.target.closest(".ootd-del");
-      if (!btn) return;
-      const id = btn.dataset.id;
-      if (!confirm("이 게시글을 삭제할까요?")) return;
-      const posts = loadPosts().filter((p) => String(p.id) !== String(id));
-      savePosts(posts);
-      render();
+      const likeBtn = e.target.closest(".ootd-like");
+      if (likeBtn) {
+        toggleLike(likeBtn.dataset.id);
+        return;
+      }
+      const delBtn = e.target.closest(".ootd-del");
+      if (delBtn) {
+        const id = delBtn.dataset.id;
+        if (!confirm("이 게시글을 삭제할까요?")) return;
+        const posts = loadPosts().filter((p) => String(p.id) !== String(id));
+        savePosts(posts);
+        fillRegionFilter();
+        render();
+      }
     });
   }
+
+  /* ---------- 필터 바 이벤트 ---------- */
+  function setupFilters() {
+    document.querySelectorAll(".ootd-sort-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".ootd-sort-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        sortMode = btn.dataset.sort;
+        render();
+      });
+    });
+    const regionSel = $("ootd-filter-region");
+    if (regionSel) {
+      regionSel.addEventListener("change", () => {
+        regionFilter = regionSel.value;
+        render();
+      });
+    }
+  }
+
+  /* ---------- 작성 모달 열기/닫기 ---------- */
+  function setupModal() {
+    const modal = $("ootd-modal");
+    const open = () => { modal.hidden = false; document.body.style.overflow = "hidden"; };
+    const close = () => { modal.hidden = true; document.body.style.overflow = ""; };
+    $("ootd-open").addEventListener("click", open);
+    $("ootd-close").addEventListener("click", close);
+    // 배경 클릭으로 닫기
+    modal.querySelector(".ootd-modal-backdrop").addEventListener("click", close);
+    // ESC로 닫기
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modal.hidden) close();
+    });
+    return { open, close };
+  }
+  let modalCtrl = null;
 
   /* ---------- 지역 드롭다운 + 날짜 ---------- */
   function todayStr() {
@@ -338,6 +467,7 @@
         const posts = loadPosts();
         posts.push({
           id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          author: "익명",
           region: fetchedWeather.regionName,
           date: fetchedWeather.date,
           weather: `${fetchedWeather.icon} ${fetchedWeather.desc}`,
@@ -345,9 +475,11 @@
           tempMin: fetchedWeather.min,
           review,
           photo,
+          likes: 0,
           createdAt: Date.now(),
         });
         savePosts(posts);
+        fillRegionFilter();
         render();
 
         form.reset();
@@ -356,7 +488,11 @@
         fetchedWeather = null;
         $("ootd-date").max = todayStr();
         msg.textContent = "게시되었어요!";
-        setTimeout(() => { msg.textContent = ""; }, 2000);
+        // 새 글은 최신순에서 바로 보이도록 모달을 닫는다
+        setTimeout(() => {
+          msg.textContent = "";
+          if (modalCtrl) modalCtrl.close();
+        }, 900);
       } catch (err) {
         // localStorage 용량 초과 등
         const quota = err && err.name === "QuotaExceededError";
@@ -375,7 +511,10 @@
     setupRegionAndDate();
     setupPreview();
     setupForm();
-    setupDelete();
+    setupCardActions();
+    setupFilters();
+    modalCtrl = setupModal();
+    fillRegionFilter();
     render();
   }
 

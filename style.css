@@ -142,7 +142,7 @@ body[data-weather="storm"] .stars { opacity: 0.5; }
 
 .app {
   width: 100%;
-  max-width: 1040px;
+  max-width: 1150px;
   display: flex;
   flex-direction: column;
   gap: 18px;

@@ -74,26 +74,114 @@
 .ootd-weather-desc { font-weight: 700; }
 .ootd-weather-temp { font-size: 0.9rem; color: var(--sub); font-weight: 600; }
 
-/* 게시글 목록 */
+/* ── OOTD 히어로 배너 ── */
+.ootd-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: linear-gradient(135deg, #dcebff 0%, #eaf2ff 60%, #f3f8ff 100%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 26px 30px;
+}
+.ootd-hero-badge {
+  display: inline-block;
+  background: #c7dcff;
+  color: #2d63c9;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+.ootd-hero-title { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
+.ootd-hero-desc { color: var(--sub); font-size: 0.9rem; margin-top: 8px; line-height: 1.5; }
+.ootd-share-btn {
+  flex: none;
+  border: 0;
+  border-radius: 14px;
+  padding: 14px 22px;
+  font: inherit;
+  font-weight: 800;
+  background: var(--brand);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(59, 110, 245, 0.3);
+  transition: transform 0.12s, opacity 0.15s;
+}
+.ootd-share-btn:hover { opacity: 0.92; }
+.ootd-share-btn:active { transform: scale(0.97); }
+
+/* ── 필터 바 ── */
+.ootd-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ootd-sort { display: flex; gap: 8px; flex-wrap: wrap; }
+.ootd-sort-btn {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--sub);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.ootd-sort-btn:hover { border-color: var(--brand); color: var(--brand); }
+.ootd-sort-btn.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+.ootd-region-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 0 12px 0 14px;
+}
+.ootd-region-ico { font-size: 0.82rem; }
+.ootd-region-filter {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--sub);
+  padding: 9px 4px;
+  cursor: pointer;
+}
+.ootd-region-filter:focus { outline: none; }
+.ootd-total { font-size: 0.82rem; color: var(--sub); font-weight: 600; }
+
+/* ── 게시글 갤러리 (4열 그리드) ── */
 .ootd-empty {
   color: var(--sub);
   font-size: 0.92rem;
   text-align: center;
-  padding: 16px 0;
+  padding: 24px 0;
 }
 .ootd-list {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
 }
 .ootd-card {
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
-  background: #f7f8fd;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
 }
+.ootd-card-photo { position: relative; }
 .ootd-card-img {
   width: 100%;
   aspect-ratio: 3 / 4;
@@ -101,33 +189,40 @@
   display: block;
   background: #e9edf7;
 }
+.ootd-pin {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
 .ootd-card-body {
-  padding: 10px 12px 12px;
+  padding: 12px 14px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.ootd-card-weather {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+.ootd-card-author-row { display: flex; align-items: center; gap: 8px; }
+.ootd-avatar {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  border-radius: 50%;
+  font-size: 1rem;
 }
-.ootd-weather-tag,
-.ootd-temp-tag {
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--brand-dim);
-  color: var(--brand);
-}
-.ootd-card-meta {
-  font-size: 0.78rem;
-  color: var(--sub);
-  font-weight: 600;
-}
+.ootd-author-text { display: flex; flex-direction: column; line-height: 1.2; }
+.ootd-card-author { font-size: 0.86rem; font-weight: 800; }
+.ootd-card-date { font-size: 0.74rem; color: var(--sub); }
 .ootd-card-review {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   line-height: 1.5;
   word-break: break-word;
 }
@@ -135,24 +230,94 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin-top: auto;
 }
-.ootd-card-date {
-  font-size: 0.74rem;
+.ootd-card-weather-mini {
+  font-size: 0.72rem;
   color: var(--sub);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+.ootd-card-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.ootd-like {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #e0506a;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.ootd-like:hover { background: #fdeef1; }
 .ootd-del {
   border: 0;
   background: transparent;
-  color: #d5343a;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.9rem;
   cursor: pointer;
-  padding: 2px 4px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  opacity: 0.6;
 }
-.ootd-del:hover { text-decoration: underline; }
+.ootd-del:hover { opacity: 1; background: #f3f4f6; }
 
-@media (max-width: 420px) {
-  .ootd-list { grid-template-columns: 1fr; }
+@media (max-width: 920px) { .ootd-list { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 680px) {
+  .ootd-list { grid-template-columns: repeat(2, 1fr); }
+  .ootd-hero { flex-direction: column; align-items: flex-start; }
+  .ootd-share-btn { width: 100%; }
 }
+@media (max-width: 400px) { .ootd-list { grid-template-columns: 1fr; } }
+
+/* ── 작성 모달 ── */
+.ootd-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.ootd-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 30, 60, 0.45);
+  backdrop-filter: blur(2px);
+}
+.ootd-modal-box {
+  position: relative;
+  z-index: 1;
+  width: min(480px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--surface-solid);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px;
+  animation: rise 0.25s ease both;
+}
+.ootd-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.ootd-modal-close {
+  border: 0;
+  background: var(--soft);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 0.9rem;
+  cursor: pointer;
+  color: var(--sub);
+}
+.ootd-modal-close:hover { background: #e9edf7; }
