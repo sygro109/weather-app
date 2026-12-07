@@ -1,0 +1,269 @@
+/* ──────────────────────────────────────────────
+   내 옷장 스타일
+   style.css / ootd.css 의 CSS 변수를 재사용
+   ────────────────────────────────────────────── */
+
+/* 종류 필터 버튼 (OOTD 정렬 버튼과 동일 톤) */
+.closet-filter-btn {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--sub);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.closet-filter-btn:hover { border-color: var(--brand); color: var(--brand); }
+.closet-filter-btn.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+/* 빈 상태 안내 */
+.closet-empty {
+  text-align: center;
+  padding: 36px 20px;
+  background: var(--soft);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+.closet-empty-title { font-size: 1rem; font-weight: 800; margin-bottom: 8px; }
+.closet-empty-desc { font-size: 0.88rem; color: var(--sub); line-height: 1.7; }
+
+/* 종류별 그룹 */
+.closet-groups { display: flex; flex-direction: column; gap: 22px; }
+.closet-group-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.closet-group-count {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--sub);
+  background: var(--soft);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+/* 옷 카드 그리드 */
+.closet-item-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.closet-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  padding: 12px;
+  position: relative;
+}
+.closet-thumb { flex: none; }
+.closet-thumb-img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #e9edf7;
+  display: block;
+}
+.closet-thumb-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 1.8rem;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.closet-item-body { flex: 1; min-width: 0; }
+.closet-item-name {
+  font-size: 0.9rem;
+  font-weight: 800;
+  word-break: break-word;
+  margin-bottom: 6px;
+}
+.closet-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.closet-color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  color: var(--sub);
+  font-weight: 600;
+}
+.closet-color-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  display: inline-block;
+}
+/* 따뜻함 점 표시 */
+.closet-warmth { display: inline-flex; gap: 3px; align-items: center; }
+.warmth-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+  display: inline-block;
+}
+.warmth-dot.on { background: #ef8354; }
+.closet-item-memo {
+  font-size: 0.78rem;
+  color: var(--sub);
+  margin-top: 6px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+.closet-item-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+}
+.closet-edit, .closet-del {
+  border: 0;
+  background: transparent;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 3px 5px;
+  border-radius: 8px;
+  opacity: 0.65;
+}
+.closet-edit:hover, .closet-del:hover { opacity: 1; background: var(--soft); }
+
+/* 모달 폼 안의 색상·따뜻함 입력 */
+.label-optional { font-weight: 600; color: var(--sub); font-size: 0.8em; }
+.closet-color-row { display: flex; align-items: center; gap: 10px; }
+.closet-color-input {
+  width: 46px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  flex: none;
+}
+.closet-color-row .select { flex: 1; }
+.closet-warmth-input { width: 100%; accent-color: #ef8354; }
+.closet-warmth-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: var(--sub);
+  margin-top: 2px;
+}
+
+/* ── '내 옷으로 코디하기' (날씨 탭) ── */
+.mycloset-block { margin-top: 4px; }
+.btn-mycoord {
+  width: 100%;
+  border: 1px solid var(--brand);
+  background: var(--brand-dim);
+  color: var(--brand);
+  border-radius: 14px;
+  padding: 13px 16px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn-mycoord:hover { background: var(--brand); color: #fff; }
+.btn-mycoord:active { transform: scale(0.98); }
+
+.mycoord-result {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--soft);
+  padding: 14px;
+}
+.mycoord-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.mycoord-badge {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fff;
+  background: #ef8354;
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+.mycoord-sub { font-size: 0.8rem; color: var(--sub); font-weight: 600; }
+.mycoord-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.mycoord-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.mycoord-thumb { flex: none; }
+.mycoord-thumb-img {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+  background: #e9edf7;
+}
+.mycoord-thumb-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.mycoord-item-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.mycoord-cat { font-size: 0.72rem; color: var(--sub); font-weight: 700; }
+.mycoord-name { font-size: 0.88rem; font-weight: 800; word-break: break-word; }
+.mycoord-note { font-size: 0.74rem; font-weight: 700; flex: none; }
+.mycoord-note.ok { color: #1a9a52; }
+.mycoord-note.warn { color: #d9820a; }
+.mycoord-missing {
+  font-size: 0.8rem;
+  color: var(--sub);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+.mycoord-hint { font-size: 0.88rem; color: var(--sub); }
+
+/* 코디 결과: 옷 없을 때 안내 */
+.mycoord-guide { text-align: center; padding: 6px 4px; }
+.mycoord-guide-title { font-size: 0.95rem; font-weight: 800; margin-bottom: 6px; }
+.mycoord-guide-desc { font-size: 0.84rem; color: var(--sub); line-height: 1.6; margin-bottom: 12px; }
+.btn-mycoord-go {
+  border: 0;
+  background: var(--brand);
+  color: #fff;
+  border-radius: 12px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-mycoord-go:hover { opacity: 0.92; }
+
+@media (max-width: 920px) { .closet-item-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 500px) { .closet-item-grid { grid-template-columns: 1fr; } }

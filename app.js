@@ -126,6 +126,15 @@ const PM10_GRADE = [
   { max: Infinity, label: "매우나쁨", cls: "very-bad" },
 ];
 
+// 자외선 지수(UV Index) → 등급 (WHO 기준)
+const UV_GRADE = [
+  { max: 2,  label: "낮음",     cls: "good" },
+  { max: 5,  label: "보통",     cls: "normal" },
+  { max: 7,  label: "높음",     cls: "bad" },
+  { max: 10, label: "매우높음", cls: "very-bad" },
+  { max: Infinity, label: "위험", cls: "very-bad" },
+];
+
 function gradeOf(value, table) {
   if (value == null || Number.isNaN(value)) return { label: "–", cls: "" };
   return table.find((g) => value <= g.max);
@@ -169,7 +178,7 @@ async function fetchWeather(region) {
   url.searchParams.set("longitude", region.lon);
   url.searchParams.set(
     "current",
-    "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation,weather_code"
+    "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation,weather_code,uv_index"
   );
   url.searchParams.set(
     "hourly",
@@ -323,6 +332,28 @@ function renderWeather(region, data) {
   $("result-humidity").textContent = `${c.relative_humidity_2m}%`;
   $("result-wind").textContent = `${c.wind_speed_10m} km/h`;
   $("result-precip").textContent = `${c.precipitation} mm`;
+
+  // 자외선 지수 + 등급 배지
+  const uv = c.uv_index;
+  const uvGrade = gradeOf(uv, UV_GRADE);
+  $("result-uv").textContent = uv == null ? "--" : Math.round(uv);
+  const uvBadge = $("result-uv-grade");
+  if (uv == null) {
+    uvBadge.textContent = "자외선 –";
+    uvBadge.className = "air-badge";
+  } else {
+    uvBadge.textContent = `자외선 ${uvGrade.label}`;
+    uvBadge.className = `air-badge ${uvGrade.cls}`;
+  }
+
+  // 일교차 (오늘 최고기온 - 최저기온)
+  const d = data.daily;
+  if (d && d.temperature_2m_max && d.temperature_2m_min) {
+    const diff = d.temperature_2m_max[0] - d.temperature_2m_min[0];
+    $("result-diurnal").textContent = `${Math.round(diff)}°C`;
+  } else {
+    $("result-diurnal").textContent = "--";
+  }
 
   // 날씨에 맞게 배경 분위기 전환 + 강수 입자
   const group = weatherGroup(c.weather_code);
@@ -616,6 +647,259 @@ function renderTip(data) {
 
 // 마지막으로 조회한 지역 (새로고침이 현재 위치/선택 지역을 그대로 다시 조회하게 함)
 let lastRegion = null;
+// 마지막으로 조회한 날씨 데이터 (공유·코디 기능에서 사용)
+let lastData = null;
+
+// 다른 스크립트(closet.js)가 현재 날씨를 참조할 수 있게 노출
+window.getLastWeather = () => lastData;
+
+/* ──────────────────────────────────────────────
+   즐겨찾기 — 관심 지역을 localStorage에 저장
+   ────────────────────────────────────────────── */
+const FAV_KEY = "weather-favorites";
+
+// 저장된 즐겨찾기 목록 읽기 (손상된 데이터는 빈 배열로)
+function loadFavorites() {
+  try {
+    const raw = localStorage.getItem(FAV_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveFavorites(list) {
+  try {
+    localStorage.setItem(FAV_KEY, JSON.stringify(list));
+  } catch {
+    // 저장 실패(용량 초과 등)는 조용히 무시
+  }
+}
+
+// 좌표가 거의 같으면 같은 지역으로 간주 (현재 위치의 미세한 좌표 차이 흡수)
+function sameRegion(a, b) {
+  if (a.name === b.name) return true;
+  return Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
+}
+
+function isFavorited(region) {
+  if (!region) return false;
+  return loadFavorites().some((f) => sameRegion(f, region));
+}
+
+// 현재 조회한 지역을 즐겨찾기에 추가/제거 토글
+function toggleFavorite() {
+  if (!lastRegion) {
+    setStatus("즐겨찾기할 지역이 없어요. 먼저 지역을 조회해 주세요.", true);
+    return;
+  }
+  let list = loadFavorites();
+  const exists = list.some((f) => sameRegion(f, lastRegion));
+  if (exists) {
+    list = list.filter((f) => !sameRegion(f, lastRegion));
+  } else {
+    // 현재 위치(📍)는 좌표가 매번 달라지므로 이름을 정리해 저장
+    const name = lastRegion.name.startsWith("📍")
+      ? lastRegion.name.replace(/^📍\s*/, "📍 ")
+      : lastRegion.name;
+    list.push({ name, lat: lastRegion.lat, lon: lastRegion.lon });
+  }
+  saveFavorites(list);
+  renderFavorites();
+  updateFavToggle();
+}
+
+// ⭐ 버튼 상태(별 색/텍스트)를 현재 지역 기준으로 갱신
+function updateFavToggle() {
+  const btn = $("fav-toggle");
+  if (!btn) return;
+  const on = isFavorited(lastRegion);
+  btn.textContent = on ? "★ 즐겨찾기" : "☆ 즐겨찾기";
+  btn.classList.toggle("active", on);
+  btn.setAttribute("aria-pressed", on ? "true" : "false");
+  btn.title = on ? "즐겨찾기에서 제거" : "즐겨찾기에 추가";
+}
+
+// 즐겨찾기 지역의 현재 날씨를 가볍게 조회 (기온·날씨코드만)
+async function fetchFavBrief(region) {
+  const url = new URL("https://api.open-meteo.com/v1/forecast");
+  url.searchParams.set("latitude", region.lat);
+  url.searchParams.set("longitude", region.lon);
+  url.searchParams.set("current", "temperature_2m,weather_code");
+  url.searchParams.set("timezone", "auto");
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("brief fetch failed");
+  const data = await res.json();
+  return {
+    temp: Math.round(data.current.temperature_2m),
+    code: data.current.weather_code,
+  };
+}
+
+// 저장된 즐겨찾기의 특정 지역에 날씨 캐시를 갱신
+function updateFavCache(region, brief) {
+  const list = loadFavorites();
+  const idx = list.findIndex((f) => sameRegion(f, region));
+  if (idx < 0) return;
+  list[idx].temp = brief.temp;
+  list[idx].code = brief.code;
+  list[idx].cachedAt = Date.now();
+  saveFavorites(list);
+}
+
+// 즐겨찾기 각 지역의 날씨를 비동기로 불러와 해당 칩만 갱신
+function refreshFavWeather() {
+  const favs = loadFavorites();
+  favs.forEach((f) => {
+    fetchFavBrief(f)
+      .then((brief) => {
+        updateFavCache(f, brief);
+        const el = document.querySelector(`.fav-item[data-fav="${f.name}"] .fav-meta`);
+        if (el) {
+          const [icon] = WEATHER_CODE[brief.code] || ["❓"];
+          el.innerHTML = `<span class="fav-icon">${icon}</span><span class="fav-temp">${brief.temp}°</span>`;
+        }
+      })
+      .catch(() => {
+        const el = document.querySelector(`.fav-item[data-fav="${f.name}"] .fav-meta`);
+        if (el) el.innerHTML = `<span class="fav-temp fav-temp-fail">--</span>`;
+      });
+  });
+}
+
+// 즐겨찾기 목록을 칩 형태로 그리기 (기온·날씨 아이콘 포함)
+function renderFavorites() {
+  const listEl = $("fav-list");
+  const emptyEl = $("fav-empty");
+  const countEl = $("fav-count");
+  if (!listEl) return;
+  const favs = loadFavorites();
+
+  if (countEl) countEl.textContent = `${favs.length}개`;
+  if (favs.length === 0) {
+    listEl.innerHTML = "";
+    if (emptyEl) emptyEl.hidden = false;
+    return;
+  }
+  if (emptyEl) emptyEl.hidden = true;
+
+  listEl.innerHTML = "";
+  favs.forEach((f, i) => {
+    const li = document.createElement("li");
+    li.className = "fav-item";
+    li.dataset.fav = f.name;
+
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "fav-go";
+    go.title = `${f.name} 날씨 보기`;
+    go.addEventListener("click", () => loadRegion({ name: f.name, lat: f.lat, lon: f.lon }));
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "fav-name";
+    nameEl.textContent = f.name;
+
+    const metaEl = document.createElement("span");
+    metaEl.className = "fav-meta";
+    // 캐시된 값이 있으면 먼저 표시(로딩 중 깜빡임 방지)
+    if (f.temp != null && f.code != null) {
+      const [icon] = WEATHER_CODE[f.code] || ["❓"];
+      metaEl.innerHTML = `<span class="fav-icon">${icon}</span><span class="fav-temp">${f.temp}°</span>`;
+    } else {
+      metaEl.innerHTML = `<span class="fav-temp fav-temp-loading">…</span>`;
+    }
+
+    go.appendChild(nameEl);
+    go.appendChild(metaEl);
+
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "fav-del";
+    del.textContent = "✕";
+    del.title = "즐겨찾기에서 제거";
+    del.setAttribute("aria-label", `${f.name} 즐겨찾기 제거`);
+    del.addEventListener("click", () => {
+      const next = loadFavorites();
+      next.splice(i, 1);
+      saveFavorites(next);
+      renderFavorites();
+      updateFavToggle();
+    });
+
+    li.appendChild(go);
+    li.appendChild(del);
+    listEl.appendChild(li);
+  });
+
+  // 각 지역의 최신 날씨를 백그라운드로 갱신
+  refreshFavWeather();
+}
+
+/* ──────────────────────────────────────────────
+   현재 날씨 공유 — Web Share API, 미지원 시 클립보드 복사
+   ────────────────────────────────────────────── */
+// 공유용 요약 텍스트 만들기
+function buildShareText() {
+  if (!lastRegion || !lastData) return "";
+  const c = lastData.current;
+  const d = lastData.daily;
+  const [, desc] = WEATHER_CODE[c.weather_code] || ["", "알 수 없음"];
+  const lines = [
+    `🌤️ ${lastRegion.name} 현재 날씨`,
+    `${desc} ${Math.round(c.temperature_2m)}°C (체감 ${Math.round(c.apparent_temperature)}°C)`,
+    `💧 습도 ${c.relative_humidity_2m}% · 🌬️ 바람 ${c.wind_speed_10m}km/h`,
+  ];
+  if (c.uv_index != null) {
+    lines.push(`☀️ 자외선 ${Math.round(c.uv_index)} (${gradeOf(c.uv_index, UV_GRADE).label})`);
+  }
+  if (d && d.temperature_2m_max && d.temperature_2m_min) {
+    const tmax = Math.round(d.temperature_2m_max[0]);
+    const tmin = Math.round(d.temperature_2m_min[0]);
+    lines.push(`🌡️ 최고 ${tmax}°C / 최저 ${tmin}°C (일교차 ${tmax - tmin}°C)`);
+  }
+  lines.push(`— '오늘 뭐 입지?'`);
+  return lines.join("\n");
+}
+
+async function shareWeather() {
+  const text = buildShareText();
+  if (!text) {
+    setStatus("공유할 날씨 정보가 없어요. 먼저 지역을 조회해 주세요.", true);
+    return;
+  }
+  const btn = $("share-weather");
+  const shareData = {
+    title: `${lastRegion.name} 현재 날씨`,
+    text,
+    url: location.href,
+  };
+
+  // 1순위: Web Share API (모바일·지원 브라우저)
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (err) {
+      // 사용자가 취소한 경우는 조용히 넘어감
+      if (err && err.name === "AbortError") return;
+    }
+  }
+
+  // 2순위: 클립보드 복사
+  try {
+    await navigator.clipboard.writeText(`${text}\n${location.href}`);
+    const original = btn.textContent;
+    btn.textContent = "✅ 복사됨";
+    btn.disabled = true;
+    setTimeout(() => {
+      btn.textContent = original;
+      btn.disabled = false;
+    }, 1600);
+  } catch (err) {
+    setStatus("공유에 실패했어요. 브라우저가 공유·복사를 지원하지 않아요.", true);
+  }
+}
 
 // 좌표에서 가장 가까운 시/도를 찾아 이름으로 쓴다 (역지오코딩 없이 라벨만 근사)
 function nearestProvince(lat, lon) {
@@ -642,6 +926,7 @@ async function loadRegion(region) {
       fetchWeather(region),
       fetchAirQuality(region).catch(() => null),
     ]);
+    lastData = data;
     renderWeather(region, data);
     renderHourly(data);
     renderDaily(data);
@@ -650,6 +935,7 @@ async function loadRegion(region) {
     renderOutfit(data);
     renderGear(data);
     renderTip(data);
+    updateFavToggle();
     setStatus(`${region.name}의 현재 날씨예요.`);
   } catch (err) {
     $("result").hidden = true;
@@ -789,6 +1075,11 @@ function init() {
   $("refresh").addEventListener("click", refreshWeather);
   // (숨은) 현재 위치 버튼도 호환 유지
   $("geolocate").addEventListener("click", loadByGeolocation);
+  // 현재 날씨 공유 버튼
+  $("share-weather").addEventListener("click", shareWeather);
+  // 즐겨찾기 토글 버튼 + 저장된 목록 표시
+  $("fav-toggle").addEventListener("click", toggleFavorite);
+  renderFavorites();
 }
 
 init();
