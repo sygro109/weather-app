@@ -349,6 +349,26 @@ body[data-weather="storm"] .stars { opacity: 0.5; }
 }
 .result-city { font-size: 1.15rem; font-weight: 800; }
 .result-time { font-size: 0.78rem; color: var(--sub); }
+.result-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.share-btn {
+  flex: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--brand);
+  background: var(--brand-dim);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.share-btn:hover { background: var(--brand); color: #fff; }
+.share-btn:active { transform: scale(0.96); }
+.share-btn:disabled { opacity: 0.7; cursor: default; }
 
 .now-row {
   display: grid;
@@ -497,6 +517,83 @@ body[data-weather="storm"] .stars { opacity: 0.5; }
 }
 .fav-cta-title { font-size: 0.92rem; font-weight: 800; }
 .fav-cta-desc { font-size: 0.8rem; color: var(--sub); margin-top: 3px; }
+
+/* 즐겨찾기 패널 */
+.fav-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.fav-count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--sub);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.fav-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.fav-item {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #fff;
+  transition: border-color 0.15s;
+}
+.fav-item:hover { border-color: var(--brand); }
+.fav-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text, #23272f);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 7px 6px 7px 14px;
+  cursor: pointer;
+}
+.fav-go:hover .fav-name { color: var(--brand); }
+.fav-name { transition: color 0.15s; }
+.fav-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.fav-icon { font-size: 0.95rem; line-height: 1; }
+.fav-temp { font-weight: 800; color: var(--sub); }
+.fav-temp-loading { color: var(--sub); opacity: 0.6; }
+.fav-temp-fail { color: var(--sub); opacity: 0.6; }
+.fav-del {
+  border: 0;
+  background: transparent;
+  color: var(--sub);
+  font-size: 0.8rem;
+  padding: 0 11px 0 6px;
+  cursor: pointer;
+}
+.fav-del:hover { color: #d5343a; }
+
+/* 즐겨찾기 토글 버튼 활성 상태 */
+.fav-toggle.active {
+  background: #fff6d6;
+  color: #c08a00;
+  border-color: #f2d675;
+}
+.fav-toggle.active:hover { background: #ffefb8; color: #c08a00; }
 .btn-dark {
   flex: none;
   border: 0;

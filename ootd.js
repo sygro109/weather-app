@@ -87,34 +87,40 @@
   let fetchedWeather = null;
 
   /* ---------- 탭 전환 ---------- */
+  // 3개 탭(오늘의 추천 / 오늘의 코디 / 내 옷장)을 모두 처리.
+  // 전역 window.switchMainTab 로 노출해 다른 스크립트(closet.js)도 사용.
   function setupTabs() {
-    const tabWeather = $("tab-weather");
-    const tabOotd = $("tab-ootd");
-    const panelWeather = $("panel-weather");
-    const panelOotd = $("panel-ootd");
+    const tabs = {
+      weather: { btn: $("tab-weather"), panel: $("panel-weather") },
+      ootd:    { btn: $("tab-ootd"),    panel: $("panel-ootd") },
+      closet:  { btn: $("tab-closet"),  panel: $("panel-closet") },
+    };
 
-    const subtitle = document.querySelector(".header .subtitle");
+    const subtitle = document.querySelector(".subtitle");
     const weatherSubtitle = subtitle ? subtitle.textContent : "";
+    const SUBTITLES = {
+      weather: weatherSubtitle,
+      ootd: "날씨에 맞춰 입은 착장을 공유하고 둘러보세요",
+      closet: "내 옷을 등록하고 날씨에 맞는 코디를 추천받으세요",
+    };
 
-    function activate(tab) {
-      const isOotd = tab === "ootd";
-      tabOotd.classList.toggle("active", isOotd);
-      tabWeather.classList.toggle("active", !isOotd);
-      tabOotd.setAttribute("aria-selected", String(isOotd));
-      tabWeather.setAttribute("aria-selected", String(!isOotd));
-      panelOotd.hidden = !isOotd;
-      panelWeather.hidden = isOotd;
-
-      // 헤더 문구만 탭에 맞게 (배경은 날씨 탭과 동일하게 유지)
-      if (subtitle) {
-        subtitle.textContent = isOotd
-          ? "날씨에 맞춰 입은 착장을 공유하고 둘러보세요"
-          : weatherSubtitle;
-      }
+    function activate(name) {
+      Object.entries(tabs).forEach(([key, t]) => {
+        if (!t.btn || !t.panel) return;
+        const on = key === name;
+        t.btn.classList.toggle("active", on);
+        t.btn.setAttribute("aria-selected", String(on));
+        t.panel.hidden = !on;
+      });
+      if (subtitle && SUBTITLES[name] != null) subtitle.textContent = SUBTITLES[name];
     }
 
-    tabWeather.addEventListener("click", () => activate("weather"));
-    tabOotd.addEventListener("click", () => activate("ootd"));
+    Object.entries(tabs).forEach(([key, t]) => {
+      if (t.btn) t.btn.addEventListener("click", () => activate(key));
+    });
+
+    // 다른 스크립트에서 탭 전환이 필요할 때 사용
+    window.switchMainTab = activate;
   }
 
   /* ---------- 저장소 ---------- */

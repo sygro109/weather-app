@@ -7,6 +7,7 @@
   <meta name="description" content="지역을 선택하면 현재 날씨와 함께 옷차림·준비물을 추천해 주는 웹앱">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="ootd.css">
+  <link rel="stylesheet" href="closet.css">
 </head>
 <body>
   <!-- 날씨에 따라 바뀌는 배경 레이어 -->
@@ -32,6 +33,7 @@
       <nav class="tabs" role="tablist">
         <button id="tab-weather" class="tab active" role="tab" aria-selected="true" aria-controls="panel-weather" type="button">오늘의 추천</button>
         <button id="tab-ootd" class="tab" role="tab" aria-selected="false" aria-controls="panel-ootd" type="button">오늘의 코디</button>
+        <button id="tab-closet" class="tab" role="tab" aria-selected="false" aria-controls="panel-closet" type="button">내 옷장</button>
       </nav>
     </header>
 
@@ -70,7 +72,11 @@
         <section id="result" class="card" hidden>
           <div class="result-head">
             <span id="result-city" class="result-city"></span>
-            <span id="result-time" class="result-time"></span>
+            <div class="result-head-right">
+              <span id="result-time" class="result-time"></span>
+              <button id="fav-toggle" class="share-btn fav-toggle" type="button" title="즐겨찾기에 추가" aria-pressed="false" aria-label="즐겨찾기에 추가">☆ 즐겨찾기</button>
+              <button id="share-weather" class="share-btn" type="button" title="현재 날씨 공유하기" aria-label="현재 날씨 공유하기">🔗 공유</button>
+            </div>
           </div>
           <div class="now-row">
             <span id="result-icon" class="result-icon">❓</span>
@@ -84,10 +90,13 @@
               <li><span class="rg-label">습도</span><span id="result-humidity" class="rg-val">--</span></li>
               <li><span class="rg-label">바람</span><span id="result-wind" class="rg-val">--</span></li>
               <li><span class="rg-label">강수</span><span id="result-precip" class="rg-val">--</span></li>
+              <li><span class="rg-label">자외선</span><span id="result-uv" class="rg-val">--</span></li>
+              <li><span class="rg-label">일교차</span><span id="result-diurnal" class="rg-val">--</span></li>
             </ul>
             <div class="now-air">
               <span id="air-pm25-grade" class="air-badge">–</span>
               <span id="air-pm10-grade" class="air-badge">–</span>
+              <span id="result-uv-grade" class="air-badge">–</span>
             </div>
           </div>
           <div class="hourly-block">
@@ -148,15 +157,22 @@
             <ul id="gear-items" class="gear-list"></ul>
             <p id="gear-empty" class="gear-empty" hidden>특별히 챙길 건 없어요. 가볍게 다녀오세요 😊</p>
           </div>
+
+          <!-- 내 옷으로 코디하기 -->
+          <div class="mycloset-block">
+            <button id="mycoord-btn" class="btn-mycoord" type="button">👕 내 옷으로 코디하기</button>
+            <div id="mycoord-result" class="mycoord-result" hidden></div>
+          </div>
         </section>
 
-        <!-- 즐겨찾기 안내 (UI만, 동작은 다음 단계) -->
-        <section class="card fav-cta">
-          <div>
-            <p class="fav-cta-title">🔖 관심 지역을 즐겨찾기에 추가해보세요</p>
-            <p class="fav-cta-desc">자주 가는 지역을 저장하면 날씨를 한눈에 비교할 수 있어요.</p>
+        <!-- 즐겨찾기 목록 -->
+        <section class="card fav-panel">
+          <div class="fav-panel-head">
+            <p class="fav-cta-title">🔖 즐겨찾기한 지역</p>
+            <span id="fav-count" class="fav-count">0개</span>
           </div>
-          <button class="btn-dark" type="button" disabled title="다음 단계에서 제공됩니다">즐겨찾기 보기</button>
+          <p id="fav-empty" class="fav-cta-desc">아직 즐겨찾기한 지역이 없어요. 날씨를 조회한 뒤 ☆ 버튼을 눌러 추가해 보세요.</p>
+          <ul id="fav-list" class="fav-list"></ul>
         </section>
       </div><!-- /col-right -->
     </div><!-- /dashboard -->
@@ -196,6 +212,98 @@
       <div id="ootd-list" class="ootd-list"></div>
 
     </div><!-- /panel-ootd -->
+
+    <!-- 내 옷장 탭 -->
+    <div id="panel-closet" class="tab-panel" role="tabpanel" aria-labelledby="tab-closet" hidden>
+
+      <!-- 상단 히어로 -->
+      <section class="ootd-hero">
+        <div class="ootd-hero-text">
+          <span class="ootd-hero-badge">MY CLOSET</span>
+          <h2 class="ootd-hero-title">내 옷장 👕</h2>
+          <p class="ootd-hero-desc">가지고 있는 옷을 등록해 두면,<br>날씨에 맞는 코디를 추천받을 수 있어요.</p>
+        </div>
+        <button id="closet-open" class="ootd-share-btn" type="button">+ 옷 추가</button>
+      </section>
+
+      <!-- 종류 필터 -->
+      <div class="ootd-filters">
+        <div class="ootd-sort" role="tablist" aria-label="종류별 보기">
+          <button class="closet-filter-btn active" data-cat="all" type="button">전체</button>
+          <button class="closet-filter-btn" data-cat="outer" type="button">🧥 겉옷</button>
+          <button class="closet-filter-btn" data-cat="top" type="button">👕 상의</button>
+          <button class="closet-filter-btn" data-cat="bottom" type="button">👖 하의</button>
+          <button class="closet-filter-btn" data-cat="shoes" type="button">👟 신발</button>
+          <button class="closet-filter-btn" data-cat="acc" type="button">🧢 액세서리</button>
+        </div>
+        <span class="ootd-total">총 <span id="closet-count">0</span>벌</span>
+      </div>
+
+      <!-- 빈 상태 안내 -->
+      <div id="closet-empty" class="closet-empty">
+        <p class="closet-empty-title">아직 등록한 옷이 없어요</p>
+        <p class="closet-empty-desc">
+          오른쪽 위 <b>+ 옷 추가</b> 버튼을 눌러 옷을 등록해 보세요.<br>
+          종류·색상·따뜻함 정도만 입력하면 되고, 사진과 메모는 선택이에요.<br>
+          옷을 등록하면 ‘오늘의 추천’ 화면에서 <b>내 옷으로 코디하기</b>를 쓸 수 있어요.
+        </p>
+      </div>
+
+      <!-- 옷 목록 (종류별 그룹) -->
+      <div id="closet-groups" class="closet-groups"></div>
+
+    </div><!-- /panel-closet -->
+
+    <!-- 옷 추가/수정 모달 -->
+    <div id="closet-modal" class="ootd-modal" hidden>
+      <div class="ootd-modal-backdrop" data-close="1"></div>
+      <div class="ootd-modal-box" role="dialog" aria-modal="true" aria-labelledby="closet-modal-title">
+        <div class="ootd-modal-head">
+          <h2 id="closet-modal-title" class="section-title">옷 추가</h2>
+          <button id="closet-close" class="ootd-modal-close" type="button" aria-label="닫기">✕</button>
+        </div>
+        <form id="closet-form" class="ootd-form">
+          <input type="hidden" id="closet-edit-id" value="">
+          <div class="ootd-field">
+            <label for="closet-category" class="label">종류</label>
+            <select id="closet-category" class="select" required>
+              <option value="outer">🧥 겉옷</option>
+              <option value="top" selected>👕 상의</option>
+              <option value="bottom">👖 하의</option>
+              <option value="shoes">👟 신발</option>
+              <option value="acc">🧢 액세서리</option>
+            </select>
+          </div>
+          <div class="ootd-field">
+            <label for="closet-name" class="label">세부 항목</label>
+            <input id="closet-name" class="select" type="text" maxlength="40" placeholder="예: 검정 패딩, 흰 반팔티" required>
+          </div>
+          <div class="ootd-field">
+            <label for="closet-color" class="label">색상</label>
+            <div class="closet-color-row">
+              <input id="closet-color" type="color" class="closet-color-input" value="#333333">
+              <input id="closet-color-name" class="select" type="text" maxlength="20" placeholder="색상 이름 (예: 검정, 네이비)">
+            </div>
+          </div>
+          <div class="ootd-field">
+            <label for="closet-warmth" class="label">따뜻함 정도: <span id="closet-warmth-label">보통</span></label>
+            <input id="closet-warmth" type="range" min="1" max="5" step="1" value="3" class="closet-warmth-input">
+            <div class="closet-warmth-scale"><span>얇음</span><span>두꺼움</span></div>
+          </div>
+          <div class="ootd-field">
+            <label for="closet-photo" class="label">사진 <span class="label-optional">(선택)</span></label>
+            <input id="closet-photo" class="ootd-file" type="file" accept="image/*">
+            <img id="closet-preview" class="ootd-preview" alt="미리보기" hidden>
+          </div>
+          <div class="ootd-field">
+            <label for="closet-memo" class="label">메모 <span class="label-optional">(선택)</span></label>
+            <input id="closet-memo" class="select" type="text" maxlength="100" placeholder="예: 작년에 산 겨울 코트">
+          </div>
+          <button id="closet-submit" class="btn btn-full" type="submit">저장하기</button>
+          <p id="closet-form-msg" class="status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
 
     <!-- 글 작성 모달 -->
     <div id="ootd-modal" class="ootd-modal" hidden>
@@ -245,5 +353,6 @@
 
   <script src="app.js"></script>
   <script src="ootd.js"></script>
+  <script src="closet.js"></script>
 </body>
 </html>
