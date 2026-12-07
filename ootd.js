@@ -10,6 +10,44 @@
   const $ = (id) => document.getElementById(id);
   const STORE_KEY = "ootd-posts";
   const LIKED_KEY = "ootd-liked";   // 이 기기에서 좋아요 누른 글 id 목록
+
+  /* ---------- AWS 백엔드 ----------
+     Lambda(Function URL) → DynamoDB(글) + S3(사진)
+     글 목록은 메모리 캐시(postsCache)에 두고, 조회/작성/삭제만 API로 처리 */
+  const API_URL = "https://qkfx4h7amvnmkmabwqj2yge2ri0phjec.lambda-url.ap-southeast-2.on.aws/";
+  let postsCache = [];   // 서버에서 받아온 글 목록 캐시
+
+  // 서버 응답(photoUrl 등)을 화면 코드가 쓰는 형태(photo, weather 등)로 변환
+  function normalizePost(p) {
+    return {
+      id: p.id,
+      author: p.author || "익명",
+      region: p.region || "",
+      date: p.date || "",
+      weather: p.weather || (p.weatherIcon ? `${p.weatherIcon} ${p.weatherDesc || ""}`.trim() : ""),
+      tempMax: p.tempMax,
+      tempMin: p.tempMin,
+      review: p.review || "",
+      photo: p.photo || p.photoUrl || "",   // S3 URL 또는 base64
+      likes: Number(p.likes) || 0,
+      createdAt: p.createdAt || 0,
+    };
+  }
+
+  // 서버에서 글 목록 새로고침 → 캐시 갱신 → 화면 다시 그림
+  async function refreshPosts() {
+    try {
+      const res = await fetch(API_URL, { method: "GET" });
+      if (!res.ok) throw new Error(`서버 응답 오류 (${res.status})`);
+      const data = await res.json();
+      postsCache = Array.isArray(data) ? data.map(normalizePost) : [];
+    } catch (err) {
+      console.error("글 목록 불러오기 실패:", err);
+      // 실패해도 화면은 유지 (캐시 그대로)
+    }
+    fillRegionFilter();
+    render();
+  }
   const MAX_WIDTH = 800;      // 사진 리사이즈 기준 가로폭(px)
   const JPEG_QUALITY = 0.8;
 
@@ -32,8 +70,8 @@
   function hasLiked(id) { return likedSet.has(String(id)); }
   // 글의 likes 수를 ±1 하고 기기 기록을 토글
   function toggleLike(id) {
-    const posts = loadPosts();
-    const post = posts.find((p) => String(p.id) === String(id));
+    // 좋아요 수는 이 기기 캐시에서 ±1 (서버 반영은 과제 범위 밖 — 기기별 표시)
+    const post = postsCache.find((p) => String(p.id) === String(id));
     if (!post) return;
     if (hasLiked(id)) {
       post.likes = Math.max(0, (Number(post.likes) || 0) - 1);
@@ -42,7 +80,6 @@
       post.likes = (Number(post.likes) || 0) + 1;
       likedSet.add(String(id));
     }
-    savePosts(posts);
     saveLiked();
     render();
   }
@@ -123,18 +160,10 @@
     window.switchMainTab = activate;
   }
 
-  /* ---------- 저장소 ---------- */
+  /* ---------- 저장소 (AWS 기반, 조회는 메모리 캐시) ---------- */
+  // 화면 코드는 이 함수로 글 목록을 읽는다 (서버에서 받아온 캐시 반환)
   function loadPosts() {
-    try {
-      const raw = localStorage.getItem(STORE_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function savePosts(posts) {
-    localStorage.setItem(STORE_KEY, JSON.stringify(posts));
+    return postsCache.slice();
   }
 
   /* ---------- 사진 리사이즈 → base64 ---------- */
@@ -289,10 +318,15 @@
       if (delBtn) {
         const id = delBtn.dataset.id;
         if (!confirm("이 게시글을 삭제할까요?")) return;
-        const posts = loadPosts().filter((p) => String(p.id) !== String(id));
-        savePosts(posts);
-        fillRegionFilter();
-        render();
+        (async () => {
+          try {
+            const res = await fetch(`${API_URL}?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+            if (!res.ok) throw new Error(`서버 응답 오류 (${res.status})`);
+            await refreshPosts();   // 서버에서 다시 받아와 화면 갱신
+          } catch (err) {
+            alert("삭제하지 못했어요: " + err.message);
+          }
+        })();
       }
     });
   }
@@ -469,24 +503,29 @@
       msg.textContent = "사진을 처리하는 중...";
 
       try {
-        const photo = await fileToResizedDataUrl(file);
-        const posts = loadPosts();
-        posts.push({
-          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-          author: "익명",
-          region: fetchedWeather.regionName,
-          date: fetchedWeather.date,
-          weather: `${fetchedWeather.icon} ${fetchedWeather.desc}`,
-          tempMax: fetchedWeather.max,
-          tempMin: fetchedWeather.min,
-          review,
-          photo,
-          likes: 0,
-          createdAt: Date.now(),
+        const photoBase64 = await fileToResizedDataUrl(file);
+        msg.textContent = "서버에 올리는 중...";
+
+        // AWS(Lambda)로 전송 → Lambda가 사진은 S3, 글은 DynamoDB에 저장
+        // Content-Type 헤더를 생략해 CORS preflight를 피함 (Lambda는 본문을 JSON으로 파싱)
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            author: "익명",
+            region: fetchedWeather.regionName,
+            date: fetchedWeather.date,
+            weather: `${fetchedWeather.icon} ${fetchedWeather.desc}`,
+            weatherIcon: fetchedWeather.icon,
+            weatherDesc: fetchedWeather.desc,
+            tempMax: fetchedWeather.max,
+            tempMin: fetchedWeather.min,
+            review,
+            photoBase64,
+          }),
         });
-        savePosts(posts);
-        fillRegionFilter();
-        render();
+        if (!res.ok) throw new Error(`서버 응답 오류 (${res.status})`);
+
+        await refreshPosts();   // 서버에서 최신 목록 다시 받아와 화면 갱신
 
         form.reset();
         $("ootd-preview").hidden = true;
@@ -494,17 +533,12 @@
         fetchedWeather = null;
         $("ootd-date").max = todayStr();
         msg.textContent = "게시되었어요!";
-        // 새 글은 최신순에서 바로 보이도록 모달을 닫는다
         setTimeout(() => {
           msg.textContent = "";
           if (modalCtrl) modalCtrl.close();
         }, 900);
       } catch (err) {
-        // localStorage 용량 초과 등
-        const quota = err && err.name === "QuotaExceededError";
-        msg.textContent = quota
-          ? "저장 공간이 가득 찼어요. 오래된 글을 지워 주세요."
-          : `게시하지 못했어요: ${err.message}`;
+        msg.textContent = `게시하지 못했어요: ${err.message}`;
         msg.classList.add("error");
       } finally {
         submitBtn.disabled = false;
@@ -522,6 +556,7 @@
     modalCtrl = setupModal();
     fillRegionFilter();
     render();
+    refreshPosts();   // 서버(AWS)에서 글 목록 불러오기
   }
 
   if (document.readyState === "loading") {
