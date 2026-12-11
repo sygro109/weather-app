@@ -313,22 +313,10 @@
         <!-- 새 기록 입력 -->
         <form id="cal-form" class="ootd-form cal-form">
           <input type="hidden" id="cal-edit-id" value="">
-          <p class="cal-form-hint">설명·별점·의류·사진 중 <b>하나 이상</b>은 기록해 주세요.</p>
+          <p class="cal-form-hint">설명·의류·사진 중 <b>하나 이상</b>은 기록해 주세요.</p>
           <div class="ootd-field">
             <label for="cal-memo" class="label">설명 <span class="label-optional">(선택)</span></label>
             <input id="cal-memo" class="select" type="text" maxlength="100" placeholder="예: 니트 + 청바지 + 코트">
-          </div>
-          <div class="ootd-field">
-            <span class="label">별점 <span class="label-optional">(선택)</span></span>
-            <div id="cal-rating-input" class="cal-rating-input" role="radiogroup" aria-label="옷차림 별점">
-              <button type="button" class="cal-star-btn" data-score="1" aria-label="1점">☆</button>
-              <button type="button" class="cal-star-btn" data-score="2" aria-label="2점">☆</button>
-              <button type="button" class="cal-star-btn" data-score="3" aria-label="3점">☆</button>
-              <button type="button" class="cal-star-btn" data-score="4" aria-label="4점">☆</button>
-              <button type="button" class="cal-star-btn" data-score="5" aria-label="5점">☆</button>
-              <button type="button" id="cal-rating-clear" class="cal-rating-clear">지우기</button>
-            </div>
-            <input type="hidden" id="cal-rating" value="0">
           </div>
           <div class="ootd-field">
             <span class="label">착용한 의류 <span class="label-optional">(선택, 내 옷장)</span></span>
@@ -386,9 +374,12 @@
             <div class="closet-warmth-scale"><span>얇음</span><span>두꺼움</span></div>
           </div>
           <div class="ootd-field">
-            <label for="closet-photo" class="label">사진 <span class="label-optional">(선택)</span></label>
-            <input id="closet-photo" class="ootd-file" type="file" accept="image/*">
-            <img id="closet-preview" class="ootd-preview" alt="미리보기" hidden>
+            <span class="label">사진 <span class="label-optional">(선택)</span></span>
+            <label id="closet-drop" class="drop-zone">
+              <span class="drop-zone-hint">여기로 사진을 끌어다 놓거나 클릭해서 선택하세요</span>
+              <input id="closet-photo" class="ootd-file" type="file" accept="image/*">
+              <img id="closet-preview" class="ootd-preview" alt="미리보기" hidden>
+            </label>
           </div>
           <div class="ootd-field">
             <label for="closet-memo" class="label">메모 <span class="label-optional">(선택)</span></label>
@@ -427,9 +418,12 @@
             </div>
           </div>
           <div class="ootd-field">
-            <label for="ootd-photo" class="label">사진</label>
-            <input id="ootd-photo" class="ootd-file" type="file" accept="image/*" required>
-            <img id="ootd-preview" class="ootd-preview" alt="미리보기" hidden>
+            <span class="label">사진</span>
+            <label id="ootd-drop" class="drop-zone">
+              <span class="drop-zone-hint">여기로 사진을 끌어다 놓거나 클릭해서 선택하세요</span>
+              <input id="ootd-photo" class="ootd-file" type="file" accept="image/*" required>
+              <img id="ootd-preview" class="ootd-preview" alt="미리보기" hidden>
+            </label>
           </div>
           <div class="ootd-field">
             <label for="ootd-review" class="label">한줄 후기</label>

@@ -465,19 +465,55 @@
   }
 
   /* ---------- 사진 미리보기 ---------- */
+  let droppedFile = null;  // input.files 할당이 막힌 브라우저용 대체 보관
   function setupPreview() {
     const input = $("ootd-photo");
     const preview = $("ootd-preview");
+
+    function showFile(file) {
+      preview.src = URL.createObjectURL(file);
+      preview.hidden = false;
+    }
+
     input.addEventListener("change", () => {
+      droppedFile = null;
       const file = input.files && input.files[0];
       if (!file) {
         preview.hidden = true;
         return;
       }
-      const url = URL.createObjectURL(file);
-      preview.src = url;
-      preview.hidden = false;
+      showFile(file);
     });
+
+    // 드래그 앤 드롭으로도 사진 선택 가능
+    const drop = $("ootd-drop");
+    if (drop) {
+      ["dragenter", "dragover"].forEach((ev) =>
+        drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("dragover"); })
+      );
+      ["dragleave", "dragend", "drop"].forEach((ev) =>
+        drop.addEventListener(ev, (e) => { e.preventDefault(); if (ev !== "drop") drop.classList.remove("dragover"); })
+      );
+      drop.addEventListener("drop", (e) => {
+        drop.classList.remove("dragover");
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          const msg = $("ootd-form-msg");
+          if (msg) { msg.textContent = "이미지 파일만 올릴 수 있어요."; msg.classList.add("error"); }
+          return;
+        }
+        let assigned = false;
+        try {
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          input.files = dt.files;
+          assigned = input.files && input.files.length === 1;
+        } catch (_) { assigned = false; }
+        droppedFile = assigned ? null : file;
+        showFile(file);
+      });
+    }
   }
 
   /* ---------- 글 작성 ---------- */
@@ -489,7 +525,7 @@
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const review = $("ootd-review").value.trim();
-      const file = $("ootd-photo").files && $("ootd-photo").files[0];
+      const file = ($("ootd-photo").files && $("ootd-photo").files[0]) || droppedFile;
 
       if (!fetchedWeather) {
         msg.textContent = "지역과 날짜를 골라 그날 날씨를 먼저 불러와 주세요.";
@@ -532,6 +568,7 @@
         await refreshPosts();   // 서버에서 최신 목록 다시 받아와 화면 갱신
 
         form.reset();
+        droppedFile = null;
         $("ootd-preview").hidden = true;
         $("ootd-weather-box").hidden = true;
         fetchedWeather = null;

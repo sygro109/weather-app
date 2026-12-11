@@ -190,6 +190,7 @@
     const form = $("closet-form");
     const title = $("closet-modal-title");
     form.reset();
+    droppedFile = null;
     $("closet-preview").hidden = true;
     $("closet-form-msg").textContent = "";
     $("closet-form-msg").classList.remove("error");
@@ -250,20 +251,57 @@
 
   /* ---------- 사진 미리보기 ---------- */
   let pendingPhoto = null;   // 수정 시 기존 사진 유지용
+  let droppedFile = null;    // input.files 할당이 막힌 브라우저용 대체 보관
   function setupPreview() {
     const input = $("closet-photo");
     const preview = $("closet-preview");
+
+    function showFile(file) {
+      pendingPhoto = null; // 새 파일을 올리면 새 사진 사용
+      preview.src = URL.createObjectURL(file);
+      preview.hidden = false;
+    }
+
     input.addEventListener("change", () => {
+      droppedFile = null;
       const file = input.files && input.files[0];
       if (!file) {
         // 파일 선택을 취소해도 기존(수정) 사진 미리보기는 그대로
         if (!pendingPhoto) preview.hidden = true;
         return;
       }
-      pendingPhoto = null; // 새 파일을 올리면 새 사진 사용
-      preview.src = URL.createObjectURL(file);
-      preview.hidden = false;
+      showFile(file);
     });
+
+    // 드래그 앤 드롭으로도 사진 선택 가능
+    const drop = $("closet-drop");
+    if (drop) {
+      ["dragenter", "dragover"].forEach((ev) =>
+        drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("dragover"); })
+      );
+      ["dragleave", "dragend", "drop"].forEach((ev) =>
+        drop.addEventListener(ev, (e) => { e.preventDefault(); if (ev !== "drop") drop.classList.remove("dragover"); })
+      );
+      drop.addEventListener("drop", (e) => {
+        drop.classList.remove("dragover");
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          const msg = $("closet-form-msg");
+          if (msg) { msg.textContent = "이미지 파일만 올릴 수 있어요."; msg.classList.add("error"); }
+          return;
+        }
+        let assigned = false;
+        try {
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          input.files = dt.files;
+          assigned = input.files && input.files.length === 1;
+        } catch (_) { assigned = false; }
+        droppedFile = assigned ? null : file;
+        showFile(file);
+      });
+    }
   }
 
   /* ---------- 폼 저장 ---------- */
@@ -287,7 +325,7 @@
       msg.classList.remove("error");
 
       try {
-        const file = $("closet-photo").files && $("closet-photo").files[0];
+        const file = ($("closet-photo").files && $("closet-photo").files[0]) || droppedFile;
         let photo = pendingPhoto; // 수정 시 기존 사진 유지(새 파일 없을 때)
         if (file) {
           msg.textContent = "사진을 처리하는 중...";

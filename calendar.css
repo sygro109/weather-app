@@ -275,7 +275,6 @@
   margin: 0;
 }
 .cal-detail-actions { display: flex; gap: 2px; flex: none; }
-.cal-detail-rating { font-size: 1rem; color: #f0a500; letter-spacing: 1px; margin: 0; }
 .cal-detail-weather { font-size: 0.82rem; color: var(--sub); margin: 0; }
 .cal-detail-items {
   list-style: none;

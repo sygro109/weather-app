@@ -59,6 +59,27 @@
   border: 1px solid var(--line);
 }
 
+/* 공통 사진 드래그 앤 드롭 존 (OOTD·내 옷장) */
+.drop-zone {
+  display: block;
+  margin-top: 6px;
+  padding: 18px 14px;
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.drop-zone:hover { border-color: var(--brand); }
+.drop-zone.dragover {
+  border-color: var(--brand);
+  background: var(--brand-dim, #eef2ff);
+}
+.drop-zone-hint { font-size: 0.84rem; color: var(--sub); pointer-events: none; }
+.drop-zone .ootd-file { display: none; }
+.drop-zone .ootd-preview { margin-top: 12px; }
+
 /* 날짜 선택 시 자동 조회된 날씨 표시 박스 */
 .ootd-weather-box {
   display: flex;

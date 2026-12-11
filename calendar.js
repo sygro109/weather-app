@@ -105,12 +105,6 @@
   }
   function catIcon(cat) { return CLOSET_CATS[cat] || "👚"; }
 
-  // 별점(0~5) → 별 문자열
-  function starStr(score) {
-    const n = Math.max(0, Math.min(5, Number(score) || 0));
-    return "★".repeat(n) + "☆".repeat(5 - n);
-  }
-
   /* ---------- 유틸 ---------- */
   function esc(str) {
     return String(str == null ? "" : str).replace(/[&<>"']/g, (c) => (
@@ -235,10 +229,10 @@
     const title = $("cal-title");
     if (!grid) return;
 
-    // 주 범위 제목: "2026년 12월 6일 ~ 12월 12일"
-    // (주가 두 해에 걸치면 끝 날짜에만 바뀐 연도를 표기)
+    // 2주 범위 제목: "2026년 12월 6일 ~ 12월 19일"
+    // (범위가 두 해에 걸치면 끝 날짜에만 바뀐 연도를 표기)
     const wEnd = new Date(weekStart);
-    wEnd.setDate(wEnd.getDate() + 6);
+    wEnd.setDate(wEnd.getDate() + 13);
     const startLabel = `${weekStart.getFullYear()}년 ${weekStart.getMonth() + 1}월 ${weekStart.getDate()}일`;
     const endLabel = weekStart.getFullYear() === wEnd.getFullYear()
       ? `${wEnd.getMonth() + 1}월 ${wEnd.getDate()}일`
@@ -262,8 +256,8 @@
 
     grid.innerHTML = "";
 
-    // 그 주의 7일(일~토)을 그린다
-    for (let i = 0; i < 7; i++) {
+    // 오늘 주 + 다음 주 = 2주(14일)를 그린다
+    for (let i = 0; i < 14; i++) {
       const cur = new Date(weekStart);
       cur.setDate(weekStart.getDate() + i);
       const y = cur.getFullYear();
@@ -329,9 +323,8 @@
     renderCalendar();
   }
 
-  /* ---------- 옷 선택기 / 별점 (폼 입력 상태) ---------- */
+  /* ---------- 옷 선택기 (폼 입력 상태) ---------- */
   let selectedItemIds = [];   // 폼에서 현재 선택된 옷장 옷 id
-  let selectedRating = 0;     // 폼에서 현재 선택된 별점
 
   // 옷장 옷 목록을 체크 가능한 칩으로 렌더
   function renderItemPicker() {
@@ -355,16 +348,6 @@
     }).join("");
   }
 
-  // 별점 버튼 표시 갱신
-  function renderRatingInput() {
-    document.querySelectorAll("#cal-rating-input .cal-star-btn").forEach((btn) => {
-      const s = Number(btn.dataset.score);
-      btn.textContent = s <= selectedRating ? "★" : "☆";
-      btn.classList.toggle("on", s <= selectedRating);
-    });
-    $("cal-rating").value = String(selectedRating);
-  }
-
   /* ---------- 모달 ---------- */
   function openModal(dateStr) {
     selectedDate = dateStr;
@@ -375,9 +358,7 @@
     pendingPhoto = null;
     droppedFile = null;
     selectedItemIds = [];
-    selectedRating = 0;
     renderItemPicker();
-    renderRatingInput();
     $("cal-submit").textContent = "기록 추가";
     const msg = $("cal-form-msg");
     msg.textContent = "";
@@ -397,7 +378,7 @@
     selectedDate = null;
   }
 
-  // 그날 기록 상세 카드 렌더 (사진·이름·설명·날씨/기온·의류·별점·수정/삭제)
+  // 그날 기록 상세 카드 렌더 (사진·설명·날씨/기온·의류·수정/삭제)
   function renderEntries() {
     const wrap = $("cal-entries");
     const empty = $("cal-entries-empty");
@@ -430,11 +411,6 @@
         weatherRow = `<p class="cal-detail-weather">${w}${w && t ? " · " : ""}${t}</p>`;
       }
 
-      // 별점
-      const rating = Number(e.rating) || 0;
-      const ratingRow = rating > 0
-        ? `<p class="cal-detail-rating" title="${rating}점">${starStr(rating)}</p>` : "";
-
       // 착용한 의류 (저장된 id로 옷장에서 조회, 삭제된 옷은 자동 제외)
       const items = itemsByIds(e.itemIds);
       const itemsRow = items.length
@@ -454,7 +430,6 @@
                 <button class="cal-entry-del" type="button" data-id="${esc(e.id)}" title="삭제">🗑️</button>
               </span>
             </div>
-            ${ratingRow}
             ${desc}
             ${weatherRow}
             ${itemsRow}
@@ -590,12 +565,11 @@
         const tmax = hasWeather && box.dataset.tmax !== "" ? Number(box.dataset.tmax) : null;
         const tmin = hasWeather && box.dataset.tmin !== "" ? Number(box.dataset.tmin) : null;
 
-        const rating = Number($("cal-rating").value) || 0;
         const itemIds = selectedItemIds.slice();
 
-        // 모든 항목이 비어 있으면(설명·별점·의류·사진 없음) 저장하지 않음
-        if (!memo && !rating && !itemIds.length && !photo) {
-          msg.textContent = "설명·별점·의류·사진 중 하나 이상은 기록해 주세요.";
+        // 모든 항목이 비어 있으면(설명·의류·사진 없음) 저장하지 않음
+        if (!memo && !itemIds.length && !photo) {
+          msg.textContent = "설명·의류·사진 중 하나 이상은 기록해 주세요.";
           msg.classList.add("error");
           submitBtn.disabled = false;
           return;
@@ -605,13 +579,12 @@
         if (editId) {
           const idx = list.findIndex((x) => String(x.id) === String(editId));
           if (idx >= 0) {
-            list[idx] = { ...list[idx], memo, photo: photo || null, rating, itemIds };
+            list[idx] = { ...list[idx], memo, photo: photo || null, itemIds };
           }
         } else {
           list.push({
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             memo,             // 설명 (선택)
-            rating,           // 별점 0~5
             itemIds,          // 연결한 옷장 옷 id 배열
             photo: photo || null,
             weather,          // 저장 시점의 그날 날씨 요약 (아이콘+설명)
@@ -629,9 +602,7 @@
         pendingPhoto = null;
         droppedFile = null;
         selectedItemIds = [];
-        selectedRating = 0;
         renderItemPicker();
-        renderRatingInput();
         $("cal-submit").textContent = "기록 추가";
         renderEntries();
         renderCalendar();
@@ -658,9 +629,7 @@
         if (!entry) return;
         $("cal-edit-id").value = entry.id;
         $("cal-memo").value = entry.memo || "";
-        selectedRating = Number(entry.rating) || 0;
         selectedItemIds = Array.isArray(entry.itemIds) ? entry.itemIds.slice() : [];
-        renderRatingInput();
         renderItemPicker();
         pendingPhoto = entry.photo || null;
         droppedFile = null;
@@ -689,9 +658,7 @@
           pendingPhoto = null;
           droppedFile = null;
           selectedItemIds = [];
-          selectedRating = 0;
           renderItemPicker();
-          renderRatingInput();
           $("cal-submit").textContent = "기록 추가";
         }
         renderEntries();
@@ -702,8 +669,8 @@
 
   /* ---------- 주 이동/모달 이벤트 ---------- */
   function setupToolbar() {
-    $("cal-prev").addEventListener("click", () => gotoWeek(-1));
-    $("cal-next").addEventListener("click", () => gotoWeek(1));
+    $("cal-prev").addEventListener("click", () => gotoWeek(-2));
+    $("cal-next").addEventListener("click", () => gotoWeek(2));
     $("cal-today").addEventListener("click", () => {
       weekStart = startOfWeek(new Date());
       renderCalendar();
@@ -715,26 +682,6 @@
     modal.querySelector(".ootd-modal-backdrop").addEventListener("click", closeModal);
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && modalOpen) closeModal();
-    });
-  }
-
-  // 별점 입력 (별 클릭/지우기)
-  function setupRatingInput() {
-    const wrap = $("cal-rating-input");
-    if (!wrap) return;
-    wrap.addEventListener("click", (e) => {
-      const star = e.target.closest(".cal-star-btn");
-      if (star) {
-        const s = Number(star.dataset.score);
-        // 같은 별을 다시 누르면 해제
-        selectedRating = (selectedRating === s) ? 0 : s;
-        renderRatingInput();
-        return;
-      }
-      if (e.target.closest("#cal-rating-clear")) {
-        selectedRating = 0;
-        renderRatingInput();
-      }
     });
   }
 
@@ -765,7 +712,6 @@
     setupPreview();
     setupForm();
     setupEntryActions();
-    setupRatingInput();
     setupItemPicker();
     renderCalendar();
 
