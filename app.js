@@ -186,7 +186,7 @@ async function fetchWeather(region) {
   );
   url.searchParams.set(
     "daily",
-    "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+    "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum"
   );
   url.searchParams.set("forecast_days", "7");
   // auto: 좌표의 현지 시간대 자동 적용 (국내=한국시각, 해외=현지시각)
@@ -564,58 +564,151 @@ function hourAt(data, hour) {
 }
 
 /* ──────────────────────────────────────────────
-   준비물 추천 — 강수·바람·기온·날씨코드 기준
+   오늘의 외출 준비물 자동 추천
+   - 현재 날씨 + 당일 예보 + 미세먼지 데이터를 조건에 대입
+   - 필수 / 추천 / 선택 티어로 구분, 항목마다 추천 이유 표시
    ────────────────────────────────────────────── */
-function pickGear(c) {
-  const gear = [];
-  const code = c.weather_code;
-  const isRain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82);
-  const isSnow = (code >= 71 && code <= 77) || code === 85 || code === 86;
-  const isStorm = code >= 95;
+// 티어 정의 (표시 순서/라벨)
+const GEAR_TIERS = [
+  { key: "essential",   label: "필수" },
+  { key: "recommended", label: "추천" },
+  { key: "optional",    label: "선택" },
+];
 
-  if (isRain || isStorm || c.precipitation > 0) {
-    gear.push({ ico: "☂️", name: "우산", reason: "비가 내리거나 내릴 수 있어요" });
+// 현재 시각 기준의 강수 확률(%)을 hourly에서 찾는다. 없으면 당일 최대값으로 대체.
+function currentPrecipProbability(data) {
+  const h = data.hourly;
+  if (h && h.time && h.precipitation_probability) {
+    const now = new Date(data.current.time);
+    let idx = h.time.findIndex((t) => new Date(t) >= now);
+    if (idx < 0) idx = 0;
+    const v = h.precipitation_probability[idx];
+    if (v != null) return v;
   }
-  if (isSnow) {
-    gear.push({ ico: "🧤", name: "장갑·방한용품", reason: "눈이 내려 손이 시려요" });
-    gear.push({ ico: "🥾", name: "미끄럼 방지 신발", reason: "길이 미끄러울 수 있어요" });
+  // 폴백: 당일 최대 강수 확률
+  const d = data.daily;
+  if (d && d.precipitation_probability_max && d.precipitation_probability_max[0] != null) {
+    return d.precipitation_probability_max[0];
   }
-  if (isStorm) {
-    gear.push({ ico: "⚡", name: "외출 주의", reason: "뇌우가 예상돼요. 가급적 실내에" });
-  }
-  // 목도리: 체감 9도 이하
-  if (c.apparent_temperature <= 9) {
-    gear.push({ ico: "🧣", name: "목도리", reason: "쌀쌀해서 목을 따뜻하게" });
-  }
-  // 바람: 25km/h 이상이면 강풍
-  if (c.wind_speed_10m >= 25) {
-    gear.push({ ico: "🧥", name: "바람막이", reason: "바람이 강하게 불어요" });
-  }
-  // 자외선·더위: 체감 28도 이상
-  if (c.apparent_temperature >= 28) {
-    gear.push({ ico: "🧢", name: "모자·양산", reason: "햇볕이 강해요" });
-    gear.push({ ico: "💧", name: "물·수분 보충", reason: "더위로 탈수 주의" });
-  }
-  // 습도 매우 높을 때
-  if (c.relative_humidity_2m >= 85 && !isRain && !isStorm) {
-    gear.push({ ico: "💦", name: "가벼운 손수건", reason: "습도가 높아 끈적해요" });
-  }
-  return gear;
+  return null;
 }
 
-function renderGear(data) {
-  const gear = pickGear(data.current);
+// 조건 판정 → 준비물 목록 생성
+// data: 날씨 전체, air: 미세먼지(current.pm2_5/pm10) 또는 null
+function pickGear(data, air) {
+  const c = data.current;
+  const d = data.daily || {};
+
+  const feels = c.apparent_temperature;          // 체감온도 (℃)
+  const temp = c.temperature_2m;                  // 기온 (℃)
+  const humidity = c.relative_humidity_2m;        // 습도 (%)
+  const uv = c.uv_index;                          // 자외선 지수
+  const windMs = (c.wind_speed_10m || 0) / 3.6;   // 풍속 km/h → m/s
+  const pop = currentPrecipProbability(data);     // 강수 확률 (%)
+  const rainSum = d.precipitation_sum ? d.precipitation_sum[0] : null; // 당일 예상 강수량 (mm)
+  const pm25 = air && air.current ? air.current.pm2_5 : null;
+  const pm10 = air && air.current ? air.current.pm10 : null;
+
+  // 폭염: 당일 최고 체감 기준이 없으므로 기온 33℃ 이상 또는 체감 33℃ 이상을 폭염으로 간주
+  const isHeatwave = temp >= 33 || feels >= 33;
+  // 미세먼지 '나쁨 이상' 판정 (환경부 CAI 기준: PM2.5 >35 또는 PM10 >80)
+  const airBad = (pm25 != null && pm25 > 35) || (pm10 != null && pm10 > 80);
+
+  const gear = [];
+  const add = (tier, ico, name, reason) => gear.push({ tier, ico, name, reason });
+
+  // ── 강수 ──
+  if (pop != null && pop >= 40) {
+    add("essential", "☂️", "우산", `강수 확률 ${Math.round(pop)}%로 비가 올 수 있어요`);
+  }
+  if (rainSum != null && rainSum >= 10) {
+    add("essential", "🌂", "장우산", `예상 강수량 ${Math.round(rainSum)}mm로 비가 많이 와요`);
+    add("essential", "🥾", "방수 신발", `강수량이 많아 신발이 젖기 쉬워요`);
+  }
+
+  // ── 자외선 ──
+  if (uv != null && uv >= 3) {
+    add("recommended", "🧴", "선크림", `자외선 지수 ${Math.round(uv)}로 피부 보호가 필요해요`);
+  }
+  if (uv != null && uv >= 6) {
+    add("recommended", "🕶️", "선글라스", `자외선 지수 ${Math.round(uv)}로 눈이 부셔요`);
+    add("recommended", "🧢", "모자", `자외선 지수 ${Math.round(uv)}로 햇볕이 강해요`);
+  }
+  // 양산: 자외선 6 이상 또는 폭염
+  if ((uv != null && uv >= 6) || isHeatwave) {
+    const why = isHeatwave ? "폭염으로 햇볕이 매우 강해요" : `자외선 지수 ${Math.round(uv)}로 햇볕이 강해요`;
+    add("recommended", "⛱️", "양산", why);
+  }
+
+  // ── 방한 (체감온도) ──
+  if (feels <= 5) {
+    add("recommended", "🧣", "목도리", `체감온도 ${Math.round(feels)}℃로 쌀쌀해요`);
+  }
+  if (feels <= 0) {
+    add("essential", "🧤", "장갑", `체감온도 ${Math.round(feels)}℃로 손이 시려요`);
+    add("essential", "🔥", "핫팩", `체감온도 ${Math.round(feels)}℃로 매우 추워요`);
+  }
+  if (feels <= -5) {
+    add("essential", "👂", "귀마개", `체감온도 ${Math.round(feels)}℃로 귀가 시려요`);
+  }
+
+  // ── 미세먼지 ──
+  if (airBad) {
+    add("essential", "😷", "KF94 마스크", "미세먼지가 나쁨 이상이에요");
+  }
+
+  // ── 건조 (습도) ──
+  if (humidity != null && humidity <= 35) {
+    add("optional", "🧴", "핸드크림", `습도 ${Math.round(humidity)}%로 공기가 건조해요`);
+    add("optional", "💄", "립밤", `습도 ${Math.round(humidity)}%로 입술이 마르기 쉬워요`);
+  }
+
+  // ── 더위 (기온) ──
+  if (temp >= 28) {
+    add("recommended", "🌀", "휴대용 선풍기", `기온 ${Math.round(temp)}℃로 더워요`);
+    add("recommended", "💧", "물병", `기온 ${Math.round(temp)}℃로 수분 보충이 필요해요`);
+  }
+  if (temp >= 30) {
+    add("recommended", "🧊", "쿨링 티슈", `기온 ${Math.round(temp)}℃로 땀이 많이 나요`);
+  }
+
+  // ── 바람 ──
+  if (windMs >= 5) {
+    add("recommended", "🧥", "바람막이", `풍속 ${windMs.toFixed(1)}m/s로 바람이 강해요`);
+  }
+
+  // 혹시 모를 중복 제거 (같은 이름은 먼저 추가된 티어 유지)
+  const seen = new Set();
+  return gear.filter((g) => {
+    if (seen.has(g.name)) return false;
+    seen.add(g.name);
+    return true;
+  });
+}
+
+function renderGear(data, air) {
+  const gear = pickGear(data, air);
   const listEl = $("gear-items");
   const emptyEl = $("gear-empty");
 
   if (gear.length === 0) {
     listEl.innerHTML = "";
     emptyEl.hidden = false;
-  } else {
-    emptyEl.hidden = true;
-    listEl.innerHTML = gear
+    return;
+  }
+  emptyEl.hidden = true;
+
+  // 티어별로 묶어 '필수 → 추천 → 선택' 순으로 표시
+  let html = "";
+  for (const tier of GEAR_TIERS) {
+    const items = gear.filter((g) => g.tier === tier.key);
+    if (items.length === 0) continue;
+    html += `<li class="gear-tier-row">
+      <span class="gear-tier-label gear-tier-${tier.key}">${tier.label}</span>
+    </li>`;
+    html += items
       .map(
-        (g) => `<li>
+        (g) => `<li class="gear-item gear-tier-${g.tier}">
           <span class="gear-ico">${g.ico}</span>
           <span class="gear-text">
             <span class="gear-name">${g.name}</span>
@@ -625,6 +718,7 @@ function renderGear(data) {
       )
       .join("");
   }
+  listEl.innerHTML = html;
 }
 
 // 오늘의 한 줄 팁 — 날씨/기온에 맞춘 짧은 생활 조언
@@ -933,7 +1027,7 @@ async function loadRegion(region) {
     if (airResult) renderAir(airResult);
     else airError();
     renderOutfit(data);
-    renderGear(data);
+    renderGear(data, airResult);
     renderTip(data);
     updateFavToggle();
     setStatus(`${region.name}의 현재 날씨예요.`);

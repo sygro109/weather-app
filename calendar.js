@@ -74,6 +74,36 @@
     return Array.isArray(all[dateStr]) ? all[dateStr] : [];
   }
 
+  /* ---------- 내 옷장 연동 (읽기 전용) ---------- */
+  const CLOSET_KEY = "my-closet";
+  const CLOSET_CATS = {
+    outer: "🧥", top: "👕", bottom: "👖", shoes: "👟", acc: "🧢",
+  };
+  function loadCloset() {
+    try {
+      const raw = localStorage.getItem(CLOSET_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+  // 옷장 옷 id 배열 → 실제 옷 객체 배열 (삭제된 옷은 제외)
+  function itemsByIds(ids) {
+    if (!Array.isArray(ids) || !ids.length) return [];
+    const closet = loadCloset();
+    return ids
+      .map((id) => closet.find((c) => String(c.id) === String(id)))
+      .filter(Boolean);
+  }
+  function catIcon(cat) { return CLOSET_CATS[cat] || "👚"; }
+
+  // 별점(0~5) → 별 문자열
+  function starStr(score) {
+    const n = Math.max(0, Math.min(5, Number(score) || 0));
+    return "★".repeat(n) + "☆".repeat(5 - n);
+  }
+
   /* ---------- 유틸 ---------- */
   function esc(str) {
     return String(str == null ? "" : str).replace(/[&<>"']/g, (c) => (
@@ -228,31 +258,43 @@
       if (dow === 6) cell.classList.add("sat");
       cell.dataset.date = key;
 
-      // 날짜 숫자
-      const num = `<span class="cal-daynum">${d}</span>`;
+      // 저장된 날씨 아이콘 (기록에 담긴 실제 값만 사용)
+      const withWeather = list.find((e) => e.weather);
+      const weatherIcon = withWeather ? withWeather.weather.split(" ")[0] : "";
 
-      // 기록 미리보기: 사진 썸네일 있으면 썸네일, 없으면 메모 아이콘 + 개수
-      let preview = "";
+      // 저장된 최고/최저 기온 (실제 기록값만)
+      const withTemp = list.find((e) => e.tmax != null && e.tmin != null);
+
+      // 상단 줄: 날짜 숫자 + (있으면) 날씨 아이콘
+      const topRow =
+        `<span class="cal-cell-top">` +
+        `<span class="cal-daynum">${d}</span>` +
+        (weatherIcon ? `<span class="cal-wicon">${weatherIcon}</span>` : "") +
+        `</span>`;
+
+      // 본문: 사진 썸네일(있으면) / 없으면 '+' 추가 아이콘
+      let body;
       if (list.length) {
         const withPhoto = list.find((e) => e.photo);
         if (withPhoto) {
-          preview = `<span class="cal-thumb" style="background-image:url('${withPhoto.photo}')"></span>`;
+          body = `<span class="cal-thumb" style="background-image:url('${withPhoto.photo}')"></span>`;
         } else {
-          preview = `<span class="cal-memo-mark">📝</span>`;
+          // 기록은 있지만 사진이 없는 경우: 메모 아이콘
+          body = `<span class="cal-memo-mark">📝</span>`;
         }
-        if (list.length > 1) preview += `<span class="cal-count">${list.length}</span>`;
+        if (list.length > 1) body += `<span class="cal-count">${list.length}</span>`;
+        cell.classList.add("has-record");
+      } else {
+        // 기록 없음: 착장 등록을 유도하는 + 아이콘
+        body = `<span class="cal-add" aria-hidden="true">+</span>`;
       }
 
-      // 기온 표시: 기록 중 최고/최저가 저장된 항목에서 가져옴
-      let tempBadge = "";
-      if (list.length) {
-        const withTemp = list.find((e) => e.tmax != null && e.tmin != null);
-        if (withTemp) {
-          tempBadge = `<span class="cal-temp"><b>${Math.round(withTemp.tmax)}°</b><span class="cal-temp-min">${Math.round(withTemp.tmin)}°</span></span>`;
-        }
-      }
+      // 하단 줄: 최고/최저 기온 (실제 저장값이 있을 때만)
+      const tempRow = withTemp
+        ? `<span class="cal-temp"><b>${Math.round(withTemp.tmax)}°</b><span class="cal-temp-min">${Math.round(withTemp.tmin)}°</span></span>`
+        : "";
 
-      cell.innerHTML = num + tempBadge + `<span class="cal-cell-body">${preview}</span>`;
+      cell.innerHTML = topRow + `<span class="cal-cell-body">${body}</span>` + tempRow;
       cell.addEventListener("click", () => openModal(key));
       grid.appendChild(cell);
     }
@@ -265,6 +307,42 @@
     renderCalendar();
   }
 
+  /* ---------- 옷 선택기 / 별점 (폼 입력 상태) ---------- */
+  let selectedItemIds = [];   // 폼에서 현재 선택된 옷장 옷 id
+  let selectedRating = 0;     // 폼에서 현재 선택된 별점
+
+  // 옷장 옷 목록을 체크 가능한 칩으로 렌더
+  function renderItemPicker() {
+    const wrap = $("cal-item-picker");
+    const emptyEl = $("cal-item-empty");
+    if (!wrap) return;
+    const closet = loadCloset();
+
+    if (!closet.length) {
+      wrap.innerHTML = "";
+      if (emptyEl) emptyEl.hidden = false;
+      return;
+    }
+    if (emptyEl) emptyEl.hidden = true;
+
+    wrap.innerHTML = closet.map((it) => {
+      const on = selectedItemIds.some((id) => String(id) === String(it.id));
+      return `<button type="button" class="cal-item-chip ${on ? "on" : ""}" data-id="${esc(it.id)}">
+        <span class="cal-item-chip-ico">${catIcon(it.category)}</span>${esc(it.name)}
+      </button>`;
+    }).join("");
+  }
+
+  // 별점 버튼 표시 갱신
+  function renderRatingInput() {
+    document.querySelectorAll("#cal-rating-input .cal-star-btn").forEach((btn) => {
+      const s = Number(btn.dataset.score);
+      btn.textContent = s <= selectedRating ? "★" : "☆";
+      btn.classList.toggle("on", s <= selectedRating);
+    });
+    $("cal-rating").value = String(selectedRating);
+  }
+
   /* ---------- 모달 ---------- */
   function openModal(dateStr) {
     selectedDate = dateStr;
@@ -273,6 +351,10 @@
     $("cal-form").reset();
     $("cal-preview").hidden = true;
     pendingPhoto = null;
+    selectedItemIds = [];
+    selectedRating = 0;
+    renderItemPicker();
+    renderRatingInput();
     $("cal-submit").textContent = "기록 추가";
     const msg = $("cal-form-msg");
     msg.textContent = "";
@@ -292,7 +374,7 @@
     selectedDate = null;
   }
 
-  // 그날 기록 목록 렌더
+  // 그날 기록 상세 카드 렌더 (사진·이름·설명·날씨/기온·의류·별점·수정/삭제)
   function renderEntries() {
     const wrap = $("cal-entries");
     const empty = $("cal-entries-empty");
@@ -304,23 +386,57 @@
       return;
     }
     empty.hidden = true;
+
     wrap.innerHTML = list.map((e) => {
-      const thumb = e.photo
-        ? `<img class="cal-entry-img" src="${e.photo}" alt="옷차림 사진">`
-        : `<span class="cal-entry-icon">📝</span>`;
-      const w = e.weather ? `<span class="cal-entry-weather">${esc(e.weather)}</span>` : "";
+      // 사진
+      const photo = e.photo
+        ? `<img class="cal-detail-img" src="${e.photo}" alt="${esc(e.memo || "옷차림")}">`
+        : `<span class="cal-detail-noimg">📝</span>`;
+
+      // 제목: 설명(선택)이 있으면 설명, 없으면 기본 문구
+      const title = esc(e.memo || "옷차림 기록");
+      // 설명은 제목으로 이미 쓰므로 별도 줄은 표시하지 않음
+      const desc = "";
+
+      // 당시 날씨/기온 (저장된 실제 값만)
+      let weatherRow = "";
+      if (e.weather || (e.tmax != null && e.tmin != null)) {
+        const w = e.weather ? esc(e.weather) : "";
+        const t = (e.tmax != null && e.tmin != null)
+          ? `최고 ${Math.round(e.tmax)}° · 최저 ${Math.round(e.tmin)}°` : "";
+        weatherRow = `<p class="cal-detail-weather">${w}${w && t ? " · " : ""}${t}</p>`;
+      }
+
+      // 별점
+      const rating = Number(e.rating) || 0;
+      const ratingRow = rating > 0
+        ? `<p class="cal-detail-rating" title="${rating}점">${starStr(rating)}</p>` : "";
+
+      // 착용한 의류 (저장된 id로 옷장에서 조회, 삭제된 옷은 자동 제외)
+      const items = itemsByIds(e.itemIds);
+      const itemsRow = items.length
+        ? `<ul class="cal-detail-items">` + items.map((it) =>
+            `<li class="cal-detail-item"><span class="cal-detail-item-ico">${catIcon(it.category)}</span>${esc(it.name)}</li>`
+          ).join("") + `</ul>`
+        : "";
+
       return `
-        <div class="cal-entry" data-id="${esc(e.id)}">
-          <span class="cal-entry-thumb">${thumb}</span>
-          <span class="cal-entry-text">
-            <span class="cal-entry-memo">${esc(e.memo)}</span>
-            ${w}
-          </span>
-          <span class="cal-entry-actions">
-            <button class="cal-entry-edit" type="button" data-id="${esc(e.id)}" title="수정">✏️</button>
-            <button class="cal-entry-del" type="button" data-id="${esc(e.id)}" title="삭제">🗑️</button>
-          </span>
-        </div>`;
+        <article class="cal-detail" data-id="${esc(e.id)}">
+          <div class="cal-detail-photo">${photo}</div>
+          <div class="cal-detail-body">
+            <div class="cal-detail-head">
+              <h4 class="cal-detail-title">${title}</h4>
+              <span class="cal-detail-actions">
+                <button class="cal-entry-edit" type="button" data-id="${esc(e.id)}" title="수정">✏️</button>
+                <button class="cal-entry-del" type="button" data-id="${esc(e.id)}" title="삭제">🗑️</button>
+              </span>
+            </div>
+            ${ratingRow}
+            ${desc}
+            ${weatherRow}
+            ${itemsRow}
+          </div>
+        </article>`;
     }).join("");
   }
 
@@ -382,11 +498,6 @@
       e.preventDefault();
       if (!selectedDate) return;
       const memo = $("cal-memo").value.trim();
-      if (!memo) {
-        msg.textContent = "옷차림 메모를 입력해 주세요.";
-        msg.classList.add("error");
-        return;
-      }
 
       submitBtn.disabled = true;
       msg.classList.remove("error");
@@ -409,16 +520,29 @@
         const tmax = hasWeather && box.dataset.tmax !== "" ? Number(box.dataset.tmax) : null;
         const tmin = hasWeather && box.dataset.tmin !== "" ? Number(box.dataset.tmin) : null;
 
+        const rating = Number($("cal-rating").value) || 0;
+        const itemIds = selectedItemIds.slice();
+
+        // 모든 항목이 비어 있으면(설명·별점·의류·사진 없음) 저장하지 않음
+        if (!memo && !rating && !itemIds.length && !photo) {
+          msg.textContent = "설명·별점·의류·사진 중 하나 이상은 기록해 주세요.";
+          msg.classList.add("error");
+          submitBtn.disabled = false;
+          return;
+        }
+
         const editId = $("cal-edit-id").value;
         if (editId) {
           const idx = list.findIndex((x) => String(x.id) === String(editId));
           if (idx >= 0) {
-            list[idx] = { ...list[idx], memo, photo: photo || null };
+            list[idx] = { ...list[idx], memo, photo: photo || null, rating, itemIds };
           }
         } else {
           list.push({
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-            memo,
+            memo,             // 설명 (선택)
+            rating,           // 별점 0~5
+            itemIds,          // 연결한 옷장 옷 id 배열
             photo: photo || null,
             weather,          // 저장 시점의 그날 날씨 요약 (아이콘+설명)
             tmax,             // 그날 최고 기온
@@ -433,6 +557,10 @@
         $("cal-edit-id").value = "";
         $("cal-preview").hidden = true;
         pendingPhoto = null;
+        selectedItemIds = [];
+        selectedRating = 0;
+        renderItemPicker();
+        renderRatingInput();
         $("cal-submit").textContent = "기록 추가";
         renderEntries();
         renderCalendar();
@@ -459,12 +587,18 @@
         if (!entry) return;
         $("cal-edit-id").value = entry.id;
         $("cal-memo").value = entry.memo || "";
+        selectedRating = Number(entry.rating) || 0;
+        selectedItemIds = Array.isArray(entry.itemIds) ? entry.itemIds.slice() : [];
+        renderRatingInput();
+        renderItemPicker();
         pendingPhoto = entry.photo || null;
         const pv = $("cal-preview");
         if (entry.photo) { pv.src = entry.photo; pv.hidden = false; }
         else pv.hidden = true;
         $("cal-submit").textContent = "수정 저장";
         $("cal-memo").focus();
+        // 폼이 보이도록 모달 상단으로 스크롤
+        $("cal-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
       }
       const delBtn = e.target.closest(".cal-entry-del");
@@ -481,6 +615,10 @@
           $("cal-edit-id").value = "";
           $("cal-preview").hidden = true;
           pendingPhoto = null;
+          selectedItemIds = [];
+          selectedRating = 0;
+          renderItemPicker();
+          renderRatingInput();
           $("cal-submit").textContent = "기록 추가";
         }
         renderEntries();
@@ -509,6 +647,43 @@
     });
   }
 
+  // 별점 입력 (별 클릭/지우기)
+  function setupRatingInput() {
+    const wrap = $("cal-rating-input");
+    if (!wrap) return;
+    wrap.addEventListener("click", (e) => {
+      const star = e.target.closest(".cal-star-btn");
+      if (star) {
+        const s = Number(star.dataset.score);
+        // 같은 별을 다시 누르면 해제
+        selectedRating = (selectedRating === s) ? 0 : s;
+        renderRatingInput();
+        return;
+      }
+      if (e.target.closest("#cal-rating-clear")) {
+        selectedRating = 0;
+        renderRatingInput();
+      }
+    });
+  }
+
+  // 옷 선택기 (칩 토글)
+  function setupItemPicker() {
+    const wrap = $("cal-item-picker");
+    if (!wrap) return;
+    wrap.addEventListener("click", (e) => {
+      const chip = e.target.closest(".cal-item-chip");
+      if (!chip) return;
+      const id = chip.dataset.id;
+      if (selectedItemIds.some((x) => String(x) === String(id))) {
+        selectedItemIds = selectedItemIds.filter((x) => String(x) !== String(id));
+      } else {
+        selectedItemIds.push(id);
+      }
+      renderItemPicker();
+    });
+  }
+
   /* ---------- 초기화 ---------- */
   function init() {
     const now = new Date();
@@ -521,6 +696,8 @@
     setupPreview();
     setupForm();
     setupEntryActions();
+    setupRatingInput();
+    setupItemPicker();
     renderCalendar();
 
     // 캘린더 탭이 활성화될 때, 기본 지역이 비어 있으면 날씨 탭 지역으로 채움

@@ -72,14 +72,14 @@
   grid-template-columns: repeat(7, 1fr);
   gap: 8px;
 }
-.cal-blank { background: transparent; }
+.cal-blank { background: transparent; border: 0; }
 .cal-cell {
   position: relative;
-  aspect-ratio: 1 / 1;
+  height: 92px;                 /* 고정 높이로 빈 공간 최소화 */
   border: 1px solid var(--line);
   background: #fff;
   border-radius: 12px;
-  padding: 6px;
+  padding: 5px 6px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -91,11 +91,20 @@
 }
 .cal-cell:hover { border-color: var(--brand); box-shadow: var(--shadow-sm); }
 .cal-cell.today { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-dim); }
+
+/* 상단: 날짜 숫자 + 날씨 아이콘 */
+.cal-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
 .cal-daynum { font-size: 0.82rem; font-weight: 800; color: var(--text); }
 .cal-cell.sun .cal-daynum { color: #d5343a; }
 .cal-cell.sat .cal-daynum { color: #2d63c9; }
+.cal-wicon { font-size: 0.9rem; line-height: 1; }
 
-/* 기록한 날의 최고/최저 기온 */
+/* 하단: 최고/최저 기온 */
 .cal-temp {
   display: flex;
   align-items: baseline;
@@ -106,13 +115,16 @@
 }
 .cal-temp b { font-weight: 800; color: #d9532a; }
 .cal-temp-min { color: #2d7fd9; font-weight: 700; }
+
+/* 본문: 썸네일/+ 아이콘 영역 */
 .cal-cell-body {
   flex: 1;
   position: relative;
-  margin-top: 4px;
+  margin: 3px 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: 0;
 }
 .cal-thumb {
   position: absolute;
@@ -122,6 +134,15 @@
   border-radius: 8px;
 }
 .cal-memo-mark { font-size: 1.1rem; }
+/* 기록 없는 날: + 추가 아이콘 (은은하게, hover 시 강조) */
+.cal-add {
+  font-size: 1.3rem;
+  font-weight: 400;
+  color: var(--line);
+  line-height: 1;
+  transition: color 0.15s;
+}
+.cal-cell:hover .cal-add { color: var(--brand); }
 .cal-count {
   position: absolute;
   right: 2px;

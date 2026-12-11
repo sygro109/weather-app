@@ -155,7 +155,7 @@
 
           <!-- 준비물 (추천 아이템 아래) -->
           <div id="gear-block" class="gear-block">
-            <h3 class="mini-title">챙기면 좋아요</h3>
+            <h3 class="mini-title">오늘의 외출 준비물</h3>
             <ul id="gear-items" class="gear-list"></ul>
             <p id="gear-empty" class="gear-empty" hidden>특별히 챙길 건 없어요. 가볍게 다녀오세요 😊</p>
           </div>
@@ -316,9 +316,27 @@
         <!-- 새 기록 입력 -->
         <form id="cal-form" class="ootd-form cal-form">
           <input type="hidden" id="cal-edit-id" value="">
+          <p class="cal-form-hint">설명·별점·의류·사진 중 <b>하나 이상</b>은 기록해 주세요.</p>
           <div class="ootd-field">
-            <label for="cal-memo" class="label">옷차림 메모</label>
-            <input id="cal-memo" class="select" type="text" maxlength="100" placeholder="예: 니트 + 청바지 + 코트" required>
+            <label for="cal-memo" class="label">설명 <span class="label-optional">(선택)</span></label>
+            <input id="cal-memo" class="select" type="text" maxlength="100" placeholder="예: 니트 + 청바지 + 코트">
+          </div>
+          <div class="ootd-field">
+            <span class="label">별점 <span class="label-optional">(선택)</span></span>
+            <div id="cal-rating-input" class="cal-rating-input" role="radiogroup" aria-label="옷차림 별점">
+              <button type="button" class="cal-star-btn" data-score="1" aria-label="1점">☆</button>
+              <button type="button" class="cal-star-btn" data-score="2" aria-label="2점">☆</button>
+              <button type="button" class="cal-star-btn" data-score="3" aria-label="3점">☆</button>
+              <button type="button" class="cal-star-btn" data-score="4" aria-label="4점">☆</button>
+              <button type="button" class="cal-star-btn" data-score="5" aria-label="5점">☆</button>
+              <button type="button" id="cal-rating-clear" class="cal-rating-clear">지우기</button>
+            </div>
+            <input type="hidden" id="cal-rating" value="0">
+          </div>
+          <div class="ootd-field">
+            <span class="label">착용한 의류 <span class="label-optional">(선택, 내 옷장)</span></span>
+            <div id="cal-item-picker" class="cal-item-picker"></div>
+            <p id="cal-item-empty" class="cal-item-empty" hidden>내 옷장에 등록된 옷이 없어요. ‘내 옷장’ 탭에서 먼저 옷을 추가해 보세요.</p>
           </div>
           <div class="ootd-field">
             <label for="cal-photo" class="label">사진 <span class="label-optional">(선택)</span></label>

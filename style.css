@@ -630,6 +630,28 @@ body[data-weather="storm"] .stars { opacity: 0.5; }
 .gear-list .gear-text { display: flex; flex-direction: column; }
 .gear-list .gear-name { font-weight: 800; font-size: 0.95rem; }
 .gear-list .gear-reason { font-size: 0.8rem; color: var(--sub); }
+
+/* 티어 구분 라벨 (필수/추천/선택) */
+.gear-list .gear-tier-row {
+  background: transparent;
+  padding: 6px 2px 0;
+  gap: 0;
+}
+.gear-tier-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 3px 11px;
+  border-radius: 999px;
+}
+.gear-tier-label.gear-tier-essential { background: #fde4e5; color: #d5343a; }
+.gear-tier-label.gear-tier-recommended { background: #e3f3ff; color: #1b74d1; }
+.gear-tier-label.gear-tier-optional { background: var(--soft); color: var(--sub); }
+/* 준비물 항목 왼쪽에 티어 색 띠 */
+.gear-list .gear-item { border-left: 3px solid transparent; }
+.gear-list .gear-item.gear-tier-essential { border-left-color: #e8808a; }
+.gear-list .gear-item.gear-tier-recommended { border-left-color: #7db4ea; }
+.gear-list .gear-item.gear-tier-optional { border-left-color: var(--line); }
+
 .gear-empty {
   text-align: center;
   color: var(--sub);
