@@ -124,13 +124,14 @@
   let fetchedWeather = null;
 
   /* ---------- 탭 전환 ---------- */
-  // 3개 탭(오늘의 추천 / 오늘의 코디 / 내 옷장)을 모두 처리.
-  // 전역 window.switchMainTab 로 노출해 다른 스크립트(closet.js)도 사용.
+  // 4개 탭(오늘의 추천 / 오늘의 코디 / 내 옷장 / 옷차림 캘린더)을 모두 처리.
+  // 전역 window.switchMainTab 로 노출해 다른 스크립트(closet.js, calendar.js)도 사용.
   function setupTabs() {
     const tabs = {
-      weather: { btn: $("tab-weather"), panel: $("panel-weather") },
-      ootd:    { btn: $("tab-ootd"),    panel: $("panel-ootd") },
-      closet:  { btn: $("tab-closet"),  panel: $("panel-closet") },
+      weather:  { btn: $("tab-weather"),  panel: $("panel-weather") },
+      ootd:     { btn: $("tab-ootd"),     panel: $("panel-ootd") },
+      closet:   { btn: $("tab-closet"),   panel: $("panel-closet") },
+      calendar: { btn: $("tab-calendar"), panel: $("panel-calendar") },
     };
 
     const subtitle = document.querySelector(".subtitle");
@@ -139,6 +140,7 @@
       weather: weatherSubtitle,
       ootd: "날씨에 맞춰 입은 착장을 공유하고 둘러보세요",
       closet: "내 옷을 등록하고 날씨에 맞는 코디를 추천받으세요",
+      calendar: "날짜별로 그날 입은 옷차림을 기록해 보세요",
     };
 
     function activate(name) {
@@ -150,6 +152,8 @@
         t.panel.hidden = !on;
       });
       if (subtitle && SUBTITLES[name] != null) subtitle.textContent = SUBTITLES[name];
+      // 다른 스크립트가 탭 활성화를 감지할 수 있게 이벤트 발생
+      document.dispatchEvent(new CustomEvent("maintab:activated", { detail: { name } }));
     }
 
     Object.entries(tabs).forEach(([key, t]) => {

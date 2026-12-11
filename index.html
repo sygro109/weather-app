@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="ootd.css">
   <link rel="stylesheet" href="closet.css">
+  <link rel="stylesheet" href="calendar.css">
 </head>
 <body>
   <!-- 날씨에 따라 바뀌는 배경 레이어 -->
@@ -34,6 +35,7 @@
         <button id="tab-weather" class="tab active" role="tab" aria-selected="true" aria-controls="panel-weather" type="button">오늘의 추천</button>
         <button id="tab-ootd" class="tab" role="tab" aria-selected="false" aria-controls="panel-ootd" type="button">오늘의 코디</button>
         <button id="tab-closet" class="tab" role="tab" aria-selected="false" aria-controls="panel-closet" type="button">내 옷장</button>
+        <button id="tab-calendar" class="tab" role="tab" aria-selected="false" aria-controls="panel-calendar" type="button">옷차림 캘린더</button>
       </nav>
     </header>
 
@@ -254,6 +256,81 @@
 
     </div><!-- /panel-closet -->
 
+    <!-- 옷차림 캘린더 탭 -->
+    <div id="panel-calendar" class="tab-panel" role="tabpanel" aria-labelledby="tab-calendar" hidden>
+
+      <!-- 상단 히어로 + 기본 지역 설정 -->
+      <section class="ootd-hero cal-hero">
+        <div class="ootd-hero-text">
+          <span class="ootd-hero-badge">OOTD CALENDAR</span>
+          <h2 class="ootd-hero-title">옷차림 캘린더 🗓️</h2>
+          <p class="ootd-hero-desc">그날 입은 옷을 날짜별로 기록해요.<br>저장할 때 그날 날씨도 함께 남겨 드려요.</p>
+        </div>
+        <label class="cal-region-set">
+          <span class="cal-region-set-label">📍 기본 지역</span>
+          <select id="cal-region" class="select cal-region-select" aria-label="날씨 기록에 쓸 기본 지역">
+            <option value="" disabled selected>지역을 선택하세요</option>
+          </select>
+        </label>
+      </section>
+
+      <!-- 월 이동 바 -->
+      <div class="cal-toolbar">
+        <button id="cal-prev" class="cal-nav" type="button" aria-label="이전 달">‹</button>
+        <h3 id="cal-title" class="cal-title">—</h3>
+        <button id="cal-next" class="cal-nav" type="button" aria-label="다음 달">›</button>
+        <button id="cal-today" class="cal-today-btn" type="button">오늘</button>
+      </div>
+
+      <!-- 달력 그리드 -->
+      <div class="cal-weekdays">
+        <span class="cal-wd sun">일</span><span class="cal-wd">월</span><span class="cal-wd">화</span>
+        <span class="cal-wd">수</span><span class="cal-wd">목</span><span class="cal-wd">금</span><span class="cal-wd sat">토</span>
+      </div>
+      <div id="cal-grid" class="cal-grid"></div>
+
+    </div><!-- /panel-calendar -->
+
+    <!-- 옷차림 기록 모달 (날짜별, 여러 벌 가능) -->
+    <div id="cal-modal" class="ootd-modal" hidden>
+      <div class="ootd-modal-backdrop" data-close="1"></div>
+      <div class="ootd-modal-box" role="dialog" aria-modal="true" aria-labelledby="cal-modal-title">
+        <div class="ootd-modal-head">
+          <h2 id="cal-modal-title" class="section-title">옷차림 기록</h2>
+          <button id="cal-close" class="ootd-modal-close" type="button" aria-label="닫기">✕</button>
+        </div>
+
+        <!-- 그날 날씨 (자동 조회) -->
+        <div id="cal-weather-box" class="ootd-weather-box" hidden>
+          <span id="cal-weather-icon" class="ootd-weather-icon">⛅</span>
+          <div class="ootd-weather-info">
+            <span id="cal-weather-desc" class="ootd-weather-desc">—</span>
+            <span id="cal-weather-temp" class="ootd-weather-temp">—</span>
+          </div>
+        </div>
+
+        <!-- 그날 기록 목록 -->
+        <div id="cal-entries" class="cal-entries"></div>
+        <p id="cal-entries-empty" class="cal-entries-empty" hidden>아직 이 날의 기록이 없어요. 아래에서 추가해 보세요.</p>
+
+        <!-- 새 기록 입력 -->
+        <form id="cal-form" class="ootd-form cal-form">
+          <input type="hidden" id="cal-edit-id" value="">
+          <div class="ootd-field">
+            <label for="cal-memo" class="label">옷차림 메모</label>
+            <input id="cal-memo" class="select" type="text" maxlength="100" placeholder="예: 니트 + 청바지 + 코트" required>
+          </div>
+          <div class="ootd-field">
+            <label for="cal-photo" class="label">사진 <span class="label-optional">(선택)</span></label>
+            <input id="cal-photo" class="ootd-file" type="file" accept="image/*">
+            <img id="cal-preview" class="ootd-preview" alt="미리보기" hidden>
+          </div>
+          <button id="cal-submit" class="btn btn-full" type="submit">기록 추가</button>
+          <p id="cal-form-msg" class="status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+
     <!-- 옷 추가/수정 모달 -->
     <div id="closet-modal" class="ootd-modal" hidden>
       <div class="ootd-modal-backdrop" data-close="1"></div>
@@ -354,5 +431,6 @@
   <script src="app.js"></script>
   <script src="ootd.js"></script>
   <script src="closet.js"></script>
+  <script src="calendar.js"></script>
 </body>
 </html>
