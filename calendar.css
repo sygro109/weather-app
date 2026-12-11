@@ -20,7 +20,7 @@
   align-items: center;
   gap: 12px;
 }
-.cal-title { font-size: 1.1rem; font-weight: 800; min-width: 130px; text-align: center; }
+.cal-title { font-size: 1.05rem; font-weight: 800; min-width: 200px; text-align: center; white-space: nowrap; }
 .cal-nav {
   border: 1px solid var(--line);
   background: #fff;
@@ -75,7 +75,7 @@
 .cal-blank { background: transparent; border: 0; }
 .cal-cell {
   position: relative;
-  height: 92px;                 /* 고정 높이로 빈 공간 최소화 */
+  height: 180px;                /* 주간 뷰: 사진이 잘 보이도록 넉넉한 높이 */
   border: 1px solid var(--line);
   background: #fff;
   border-radius: 12px;
@@ -99,17 +99,17 @@
   justify-content: space-between;
   gap: 2px;
 }
-.cal-daynum { font-size: 0.82rem; font-weight: 800; color: var(--text); }
+.cal-daynum { font-size: 0.95rem; font-weight: 800; color: var(--text); }
 .cal-cell--sun .cal-daynum { color: #d5343a; }
 .cal-cell--sat .cal-daynum { color: #2d63c9; }
-.cal-wicon { font-size: 0.9rem; line-height: 1; }
+.cal-wicon { font-size: 1.1rem; line-height: 1; }
 
 /* 하단: 최고/최저 기온 */
 .cal-temp {
   display: flex;
   align-items: baseline;
   gap: 3px;
-  font-size: 0.66rem;
+  font-size: 0.78rem;
   line-height: 1;
   margin-top: 2px;
 }
@@ -126,14 +126,39 @@
   justify-content: center;
   min-height: 0;
 }
+/* 썸네일을 셀 전체에 꽉 채워 사진이 바로 보이게 (셀 패딩 무시) */
 .cal-thumb {
   position: absolute;
-  inset: 0;
+  inset: -5px -6px;
   background-size: cover;
   background-position: center;
-  border-radius: 8px;
+  border-radius: 12px;
 }
-.cal-memo-mark { font-size: 1.1rem; }
+/* 사진 위·아래 옅은 그라데이션으로 날짜·기온 텍스트 가독성 확보 */
+.cal-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.5) 0%,
+    rgba(0, 0, 0, 0) 30%,
+    rgba(0, 0, 0, 0) 66%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+}
+/* 사진이 있는 날: 날짜·날씨·기온을 사진 위에 흰 글씨로 */
+.cal-cell:has(.cal-thumb) .cal-cell-top,
+.cal-cell:has(.cal-thumb) .cal-temp { position: relative; z-index: 1; }
+.cal-cell:has(.cal-thumb) .cal-daynum,
+.cal-cell:has(.cal-thumb) .cal-wicon,
+.cal-cell:has(.cal-thumb) .cal-temp b,
+.cal-cell:has(.cal-thumb) .cal-temp-min {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.cal-memo-mark { font-size: 1.8rem; }
 /* 기록 없는 날: + 추가 아이콘 (은은하게, hover 시 강조) */
 .cal-add {
   font-size: 1.3rem;
@@ -159,6 +184,9 @@
   place-items: center;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
+
+/* 캘린더 기록 모달만 더 넓게 (공용 .ootd-modal-box는 480px) */
+#cal-modal .ootd-modal-box { width: min(640px, 100%); }
 
 /* ── 모달: 그날 기록 목록 ── */
 .cal-entries { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
@@ -205,8 +233,99 @@
 }
 .cal-entry-edit:hover, .cal-entry-del:hover { opacity: 1; background: #fff; }
 
+/* ── 모달: 그날 기록 상세 카드 ── */
+.cal-detail {
+  display: flex;
+  gap: 14px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  align-items: flex-start;
+}
+.cal-detail-photo { flex: none; }
+.cal-detail-img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+  background: #e9edf7;
+}
+.cal-detail-noimg {
+  width: 120px;
+  height: 120px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  background: #e9edf7;
+}
+.cal-detail-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.cal-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cal-detail-title {
+  font-size: 1rem;
+  font-weight: 800;
+  word-break: break-word;
+  margin: 0;
+}
+.cal-detail-actions { display: flex; gap: 2px; flex: none; }
+.cal-detail-rating { font-size: 1rem; color: #f0a500; letter-spacing: 1px; margin: 0; }
+.cal-detail-weather { font-size: 0.82rem; color: var(--sub); margin: 0; }
+.cal-detail-items {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cal-detail-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.8rem;
+}
+.cal-detail-item-ico { font-size: 0.9rem; line-height: 1; }
+
+@media (max-width: 480px) {
+  .cal-detail { flex-direction: column; }
+  .cal-detail-img, .cal-detail-noimg { width: 100%; height: 180px; }
+}
+
 /* 모달 폼: 기록 목록과 구분선 */
 .cal-form { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 10px; }
+
+/* 사진 드래그 앤 드롭 존 */
+.cal-drop {
+  display: block;
+  margin-top: 6px;
+  padding: 18px 14px;
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.cal-drop:hover { border-color: var(--brand); }
+.cal-drop.dragover {
+  border-color: var(--brand);
+  background: var(--brand-dim, #eef2ff);
+}
+.cal-drop-hint { font-size: 0.84rem; color: var(--sub); pointer-events: none; }
+/* 드롭 존 안에서는 기본 파일 입력은 숨기고 라벨 클릭으로 연다 */
+.cal-drop .ootd-file { display: none; }
+.cal-drop .ootd-preview { margin-top: 12px; }
 
 @media (max-width: 680px) {
   .cal-hero { flex-direction: column; align-items: flex-start; }

@@ -336,9 +336,12 @@
             <p id="cal-item-empty" class="cal-item-empty" hidden>내 옷장에 등록된 옷이 없어요. ‘내 옷장’ 탭에서 먼저 옷을 추가해 보세요.</p>
           </div>
           <div class="ootd-field">
-            <label for="cal-photo" class="label">사진 <span class="label-optional">(선택)</span></label>
-            <input id="cal-photo" class="ootd-file" type="file" accept="image/*">
-            <img id="cal-preview" class="ootd-preview" alt="미리보기" hidden>
+            <span class="label">사진 <span class="label-optional">(선택)</span></span>
+            <label id="cal-drop" class="cal-drop">
+              <span class="cal-drop-hint">여기로 사진을 끌어다 놓거나 클릭해서 선택하세요</span>
+              <input id="cal-photo" class="ootd-file" type="file" accept="image/*">
+              <img id="cal-preview" class="ootd-preview" alt="미리보기" hidden>
+            </label>
           </div>
           <button id="cal-submit" class="btn btn-full" type="submit">기록 추가</button>
           <p id="cal-form-msg" class="status" role="status" aria-live="polite"></p>

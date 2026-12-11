@@ -51,10 +51,17 @@
 
   const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 
-  // 현재 달력이 보여주는 연/월, 모달에서 선택된 날짜
-  let viewYear, viewMonth; // viewMonth: 0~11
+  // 현재 달력이 보여주는 주의 시작일(일요일), 모달에서 선택된 날짜
+  let weekStart = null;    // Date, 그 주 일요일 00:00
   let selectedDate = null; // "YYYY-MM-DD"
   let modalOpen = false;
+
+  // 주어진 날짜가 속한 주의 일요일(00:00) Date 반환
+  function startOfWeek(d) {
+    const s = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    s.setDate(s.getDate() - s.getDay()); // 0=일요일
+    return s;
+  }
 
   /* ---------- 저장소 ---------- */
   function loadAll() {
@@ -228,7 +235,15 @@
     const title = $("cal-title");
     if (!grid) return;
 
-    title.textContent = `${viewYear}년 ${viewMonth + 1}월`;
+    // 주 범위 제목: "2026년 12월 6일 ~ 12월 12일"
+    // (주가 두 해에 걸치면 끝 날짜에만 바뀐 연도를 표기)
+    const wEnd = new Date(weekStart);
+    wEnd.setDate(wEnd.getDate() + 6);
+    const startLabel = `${weekStart.getFullYear()}년 ${weekStart.getMonth() + 1}월 ${weekStart.getDate()}일`;
+    const endLabel = weekStart.getFullYear() === wEnd.getFullYear()
+      ? `${wEnd.getMonth() + 1}월 ${wEnd.getDate()}일`
+      : `${wEnd.getFullYear()}년 ${wEnd.getMonth() + 1}월 ${wEnd.getDate()}일`;
+    title.textContent = `${startLabel} ~ ${endLabel}`;
 
     // 요일 머리글을 그리드와 동일한 7칸 소스로 매번 다시 그린다 (일~토)
     const head = $("cal-weekdays");
@@ -242,25 +257,21 @@
         .join("");
     }
 
-    const first = new Date(viewYear, viewMonth, 1);
-    const startDay = first.getDay();              // 0=일
-    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
     const all = loadAll();
     const today = todayKey();
 
     grid.innerHTML = "";
 
-    // 앞쪽 빈 칸
-    for (let i = 0; i < startDay; i++) {
-      const blank = document.createElement("div");
-      blank.className = "cal-cell cal-blank";
-      grid.appendChild(blank);
-    }
-
-    for (let d = 1; d <= daysInMonth; d++) {
-      const key = dateKey(viewYear, viewMonth, d);
+    // 그 주의 7일(일~토)을 그린다
+    for (let i = 0; i < 7; i++) {
+      const cur = new Date(weekStart);
+      cur.setDate(weekStart.getDate() + i);
+      const y = cur.getFullYear();
+      const m = cur.getMonth();
+      const d = cur.getDate();
+      const key = dateKey(y, m, d);
       const list = Array.isArray(all[key]) ? all[key] : [];
-      const dow = new Date(viewYear, viewMonth, d).getDay();
+      const dow = cur.getDay();
 
       const cell = document.createElement("button");
       cell.type = "button";
@@ -284,38 +295,37 @@
         (weatherIcon ? `<span class="cal-wicon">${weatherIcon}</span>` : "") +
         `</span>`;
 
-      // 본문: 사진 썸네일(있으면) / 없으면 '+' 추가 아이콘
+      // 사진 썸네일은 셀 전체 배경으로 (있을 때만)
+      const withPhoto = list.length ? list.find((e) => e.photo) : null;
+      const thumb = withPhoto
+        ? `<span class="cal-thumb" style="background-image:url('${withPhoto.photo}')"></span>`
+        : "";
+
+      // 본문: 사진 없는 기록은 메모 아이콘 / 기록 없는 날은 '+' 아이콘
       let body;
       if (list.length) {
-        const withPhoto = list.find((e) => e.photo);
-        if (withPhoto) {
-          body = `<span class="cal-thumb" style="background-image:url('${withPhoto.photo}')"></span>`;
-        } else {
-          // 기록은 있지만 사진이 없는 경우: 메모 아이콘
-          body = `<span class="cal-memo-mark">📝</span>`;
-        }
-        if (list.length > 1) body += `<span class="cal-count">${list.length}</span>`;
+        body = withPhoto ? "" : `<span class="cal-memo-mark">📝</span>`;
         cell.classList.add("has-record");
       } else {
-        // 기록 없음: 착장 등록을 유도하는 + 아이콘
         body = `<span class="cal-add" aria-hidden="true">+</span>`;
       }
+
+      // 여러 기록이면 개수 배지
+      const countBadge = list.length > 1 ? `<span class="cal-count">${list.length}</span>` : "";
 
       // 하단 줄: 최고/최저 기온 (실제 저장값이 있을 때만)
       const tempRow = withTemp
         ? `<span class="cal-temp"><b>${Math.round(withTemp.tmax)}°</b><span class="cal-temp-min">${Math.round(withTemp.tmin)}°</span></span>`
         : "";
 
-      cell.innerHTML = topRow + `<span class="cal-cell-body">${body}</span>` + tempRow;
+      cell.innerHTML = thumb + topRow + `<span class="cal-cell-body">${body}</span>` + tempRow + countBadge;
       cell.addEventListener("click", () => openModal(key));
       grid.appendChild(cell);
     }
   }
 
-  function gotoMonth(delta) {
-    viewMonth += delta;
-    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
-    else if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  function gotoWeek(delta) {
+    weekStart.setDate(weekStart.getDate() + delta * 7);
     renderCalendar();
   }
 
@@ -363,6 +373,7 @@
     $("cal-form").reset();
     $("cal-preview").hidden = true;
     pendingPhoto = null;
+    droppedFile = null;
     selectedItemIds = [];
     selectedRating = 0;
     renderItemPicker();
@@ -485,19 +496,66 @@
 
   /* ---------- 사진 미리보기 ---------- */
   let pendingPhoto = null;
+  let droppedFile = null;  // input.files 할당이 막힌 브라우저용 대체 보관
   function setupPreview() {
     const input = $("cal-photo");
     const preview = $("cal-preview");
+
+    function showFile(file) {
+      pendingPhoto = null;
+      preview.src = URL.createObjectURL(file);
+      preview.hidden = false;
+    }
+
     input.addEventListener("change", () => {
+      droppedFile = null; // 파일 선택창으로 고른 경우 대체 보관 해제
       const file = input.files && input.files[0];
       if (!file) {
         if (!pendingPhoto) preview.hidden = true;
         return;
       }
-      pendingPhoto = null;
-      preview.src = URL.createObjectURL(file);
-      preview.hidden = false;
+      showFile(file);
     });
+
+    // 드래그 앤 드롭으로도 사진 선택 가능
+    const drop = $("cal-drop");
+    if (drop) {
+      ["dragenter", "dragover"].forEach((ev) =>
+        drop.addEventListener(ev, (e) => {
+          e.preventDefault();
+          drop.classList.add("dragover");
+        })
+      );
+      ["dragleave", "dragend", "drop"].forEach((ev) =>
+        drop.addEventListener(ev, (e) => {
+          e.preventDefault();
+          if (ev !== "drop") drop.classList.remove("dragover");
+        })
+      );
+      drop.addEventListener("drop", (e) => {
+        drop.classList.remove("dragover");
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          $("cal-form-msg").textContent = "이미지 파일만 올릴 수 있어요.";
+          $("cal-form-msg").classList.add("error");
+          return;
+        }
+        // 드롭한 파일을 파일 입력에 넣어 저장 로직이 그대로 쓰이게 한다
+        let assigned = false;
+        try {
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          input.files = dt.files;
+          assigned = input.files && input.files.length === 1;
+        } catch (_) {
+          assigned = false;
+        }
+        // 할당이 막힌 브라우저에서는 대체 변수에 보관해 저장 때 사용
+        droppedFile = assigned ? null : file;
+        showFile(file);
+      });
+    }
   }
 
   /* ---------- 기록 추가/수정 ---------- */
@@ -515,7 +573,7 @@
       msg.classList.remove("error");
 
       try {
-        const file = $("cal-photo").files && $("cal-photo").files[0];
+        const file = ($("cal-photo").files && $("cal-photo").files[0]) || droppedFile;
         let photo = pendingPhoto;
         if (file) {
           msg.textContent = "사진을 처리하는 중...";
@@ -569,6 +627,7 @@
         $("cal-edit-id").value = "";
         $("cal-preview").hidden = true;
         pendingPhoto = null;
+        droppedFile = null;
         selectedItemIds = [];
         selectedRating = 0;
         renderItemPicker();
@@ -604,6 +663,7 @@
         renderRatingInput();
         renderItemPicker();
         pendingPhoto = entry.photo || null;
+        droppedFile = null;
         const pv = $("cal-preview");
         if (entry.photo) { pv.src = entry.photo; pv.hidden = false; }
         else pv.hidden = true;
@@ -627,6 +687,7 @@
           $("cal-edit-id").value = "";
           $("cal-preview").hidden = true;
           pendingPhoto = null;
+          droppedFile = null;
           selectedItemIds = [];
           selectedRating = 0;
           renderItemPicker();
@@ -639,14 +700,12 @@
     });
   }
 
-  /* ---------- 월 이동/모달 이벤트 ---------- */
+  /* ---------- 주 이동/모달 이벤트 ---------- */
   function setupToolbar() {
-    $("cal-prev").addEventListener("click", () => gotoMonth(-1));
-    $("cal-next").addEventListener("click", () => gotoMonth(1));
+    $("cal-prev").addEventListener("click", () => gotoWeek(-1));
+    $("cal-next").addEventListener("click", () => gotoWeek(1));
     $("cal-today").addEventListener("click", () => {
-      const d = new Date();
-      viewYear = d.getFullYear();
-      viewMonth = d.getMonth();
+      weekStart = startOfWeek(new Date());
       renderCalendar();
     });
   }
@@ -698,9 +757,7 @@
 
   /* ---------- 초기화 ---------- */
   function init() {
-    const now = new Date();
-    viewYear = now.getFullYear();
-    viewMonth = now.getMonth();
+    weekStart = startOfWeek(new Date());
 
     fillRegionSelect();
     setupToolbar();
