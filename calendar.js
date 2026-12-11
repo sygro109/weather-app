@@ -230,6 +230,18 @@
 
     title.textContent = `${viewYear}년 ${viewMonth + 1}월`;
 
+    // 요일 머리글을 그리드와 동일한 7칸 소스로 매번 다시 그린다 (일~토)
+    const head = $("cal-weekdays");
+    if (head) {
+      const names = ["일", "월", "화", "수", "목", "금", "토"];
+      head.innerHTML = names
+        .map((n, i) => {
+          const cls = i === 0 ? "cal-wd cal-wd--sun" : i === 6 ? "cal-wd cal-wd--sat" : "cal-wd";
+          return `<span class="${cls}">${n}</span>`;
+        })
+        .join("");
+    }
+
     const first = new Date(viewYear, viewMonth, 1);
     const startDay = first.getDay();              // 0=일
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -254,8 +266,8 @@
       cell.type = "button";
       cell.className = "cal-cell";
       if (key === today) cell.classList.add("today");
-      if (dow === 0) cell.classList.add("sun");
-      if (dow === 6) cell.classList.add("sat");
+      if (dow === 0) cell.classList.add("cal-cell--sun");
+      if (dow === 6) cell.classList.add("cal-cell--sat");
       cell.dataset.date = key;
 
       // 저장된 날씨 아이콘 (기록에 담긴 실제 값만 사용)

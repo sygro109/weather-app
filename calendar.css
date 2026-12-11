@@ -63,8 +63,8 @@
   color: var(--sub);
   padding: 4px 0;
 }
-.cal-wd.sun { color: #d5343a; }
-.cal-wd.sat { color: #2d63c9; }
+.cal-wd--sun { color: #d5343a; }
+.cal-wd--sat { color: #2d63c9; }
 
 /* 날짜 그리드 */
 .cal-grid {
@@ -100,8 +100,8 @@
   gap: 2px;
 }
 .cal-daynum { font-size: 0.82rem; font-weight: 800; color: var(--text); }
-.cal-cell.sun .cal-daynum { color: #d5343a; }
-.cal-cell.sat .cal-daynum { color: #2d63c9; }
+.cal-cell--sun .cal-daynum { color: #d5343a; }
+.cal-cell--sat .cal-daynum { color: #2d63c9; }
 .cal-wicon { font-size: 0.9rem; line-height: 1; }
 
 /* 하단: 최고/최저 기온 */
