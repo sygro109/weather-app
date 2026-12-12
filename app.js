@@ -246,41 +246,55 @@ function airError() {
 // 4-B) 시간별(앞으로 24시간) 그리기
 function renderHourly(data) {
   const h = data.hourly;
-  const wrap = $("hourly-list");
+  const wrap = $("hourly-chart");
+  if (!wrap) return;
   wrap.innerHTML = "";
   if (!h || !h.time) return;
 
-  // 목업처럼 몇 개 구간만 간결하게: 지금, +3h, +6h, +9h, 내일 같은 시각
+  // 지금부터 앞으로 24시간을 3시간 간격으로 뽑아 꺾은선 그래프로
   const now = new Date(data.current.time);
   let start = h.time.findIndex((t) => new Date(t) >= now);
   if (start < 0) start = 0;
-  const offsets = [0, 3, 6, 9, 24, 48];
 
-  for (const off of offsets) {
+  const pts = [];
+  for (let off = 0; off <= 24; off += 3) {
     const i = start + off;
     if (i >= h.time.length) break;
     const t = new Date(h.time[i]);
     const [icon] = WEATHER_CODE[h.weather_code[i]] || ["❓"];
     const temp = Math.round(h.temperature_2m[i]);
-    const pop = h.precipitation_probability ? h.precipitation_probability[i] : null;
-
-    // 라벨: 오늘이면 "지금", 날짜가 넘어가면 "내일", 그 외는 "HH시"
-    const sameDay = t.getDate() === now.getDate();
-    let label;
-    if (off === 0) label = "지금";
-    else if (!sameDay && t.getDate() === new Date(now.getTime() + 864e5).getDate()) label = "내일";
-    else if (!sameDay) label = `${t.getMonth() + 1}/${t.getDate()}`;
-    else label = `${String(t.getHours()).padStart(2, "0")}시`;
-
-    const item = document.createElement("div");
-    item.className = "hour-item";
-    item.innerHTML =
-      `<span class="hour-time">${label}</span>` +
-      `<span class="hour-icon">${icon}</span>` +
-      `<span class="hour-temp">${temp}°</span>` +
-      `<span class="hour-pop">${pop == null ? "" : "💧" + pop + "%"}</span>`;
-    wrap.appendChild(item);
+    const label = off === 0 ? "지금" : `${String(t.getHours()).padStart(2, "0")}시`;
+    pts.push({ label, temp, icon });
   }
+  if (pts.length < 2) return;
+
+  // SVG 좌표 계산 (viewBox 기준, CSS로 가로 스크롤)
+  const W = Math.max(pts.length * 56, 320);
+  const H = 150;
+  const padX = 28, padTop = 42, padBottom = 34;
+  const temps = pts.map((p) => p.temp);
+  let tmin = Math.min(...temps), tmax = Math.max(...temps);
+  if (tmin === tmax) { tmin -= 1; tmax += 1; } // 평평할 때 0 나눗셈 방지
+  const stepX = (W - padX * 2) / (pts.length - 1);
+  const plotH = H - padTop - padBottom;
+  const xOf = (i) => padX + stepX * i;
+  const yOf = (v) => padTop + plotH * (1 - (v - tmin) / (tmax - tmin));
+
+  const linePts = pts.map((p, i) => `${xOf(i)},${yOf(p.temp)}`).join(" ");
+
+  let svg = `<svg class="hourly-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="시간별 기온 그래프">`;
+  // 꺾은선
+  svg += `<polyline fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${linePts}" />`;
+  // 각 지점: 점 + 아이콘(위) + 기온(아래) + 시간(맨 아래)
+  pts.forEach((p, i) => {
+    const x = xOf(i), y = yOf(p.temp);
+    svg += `<circle cx="${x}" cy="${y}" r="3.5" fill="var(--brand)" />`;
+    svg += `<text x="${x}" y="${padTop - 24}" class="hc-icon" text-anchor="middle">${p.icon}</text>`;
+    svg += `<text x="${x}" y="${y - 10}" class="hc-temp" text-anchor="middle">${p.temp}°</text>`;
+    svg += `<text x="${x}" y="${H - 12}" class="hc-label" text-anchor="middle">${p.label}</text>`;
+  });
+  svg += `</svg>`;
+  wrap.innerHTML = svg;
 }
 
 // 4-C) 주간(7일) 그리기 — 1단계 대시보드엔 주간 영역이 없으면 건너뜀

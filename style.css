@@ -745,7 +745,19 @@ body[data-weather="storm"] .stars { opacity: 0.5; }
 .hour-temp { font-size: 0.95rem; font-weight: 700; }
 .hour-pop  { font-size: 0.7rem; color: var(--brand); font-weight: 600; min-height: 0.9em; }
 
+/* 시간별 기온 그래프 */
+.hourly-chart {
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+.hourly-svg { display: block; }
+.hourly-svg .hc-icon  { font-size: 15px; }
+.hourly-svg .hc-temp  { font-size: 12px; font-weight: 700; fill: var(--text); }
+.hourly-svg .hc-label { font-size: 11px; fill: var(--sub); }
+
 /* 주간 */
+.daily-block { margin-top: 16px; }
 .daily-list { display: flex; flex-direction: column; }
 .day-row {
   display: grid;
