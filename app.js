@@ -1044,6 +1044,8 @@ async function loadRegion(region) {
     renderGear(data, airResult);
     renderTip(data);
     updateFavToggle();
+    // 지역이 바뀌어 날씨가 갱신되면, 열려 있는 '내 옷으로 코디' 추천도 새 날씨로 다시 계산
+    if (window.refreshCoordIfOpen) window.refreshCoordIfOpen();
     setStatus(`${region.name}의 현재 날씨예요.`);
   } catch (err) {
     $("result").hidden = true;

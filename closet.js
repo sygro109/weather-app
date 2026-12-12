@@ -487,6 +487,12 @@
     if (btn) btn.addEventListener("click", recommendCoord);
   }
 
+  // 날씨가 새로 로드되면(지역 변경 등) 이미 열려 있는 코디 추천을 다시 계산
+  window.refreshCoordIfOpen = function () {
+    const resultEl = $("mycoord-result");
+    if (resultEl && !resultEl.hidden) recommendCoord();
+  };
+
   /* ---------- 초기화 ---------- */
   function init() {
     setupFilters();
