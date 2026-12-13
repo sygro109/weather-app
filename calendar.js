@@ -52,16 +52,10 @@
   const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 
   // 현재 달력이 보여주는 주의 시작일(일요일), 모달에서 선택된 날짜
-  let weekStart = null;    // Date, 그 주 일요일 00:00
+  let viewYear = null;     // 현재 보고 있는 연도
+  let viewMonth = null;    // 현재 보고 있는 월 (0~11)
   let selectedDate = null; // "YYYY-MM-DD"
   let modalOpen = false;
-
-  // 주어진 날짜가 속한 주의 일요일(00:00) Date 반환
-  function startOfWeek(d) {
-    const s = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    s.setDate(s.getDate() - s.getDay()); // 0=일요일
-    return s;
-  }
 
   /* ---------- 저장소 ---------- */
   function loadAll() {
@@ -231,13 +225,8 @@
 
     // 2주 범위 제목: "2026년 12월 6일 ~ 12월 19일"
     // (범위가 두 해에 걸치면 끝 날짜에만 바뀐 연도를 표기)
-    const wEnd = new Date(weekStart);
-    wEnd.setDate(wEnd.getDate() + 13);
-    const startLabel = `${weekStart.getFullYear()}년 ${weekStart.getMonth() + 1}월 ${weekStart.getDate()}일`;
-    const endLabel = weekStart.getFullYear() === wEnd.getFullYear()
-      ? `${wEnd.getMonth() + 1}월 ${wEnd.getDate()}일`
-      : `${wEnd.getFullYear()}년 ${wEnd.getMonth() + 1}월 ${wEnd.getDate()}일`;
-    title.textContent = `${startLabel} ~ ${endLabel}`;
+    // 월 범위 제목: "2026년 12월"
+    title.textContent = `${viewYear}년 ${viewMonth + 1}월`;
 
     // 요일 머리글을 그리드와 동일한 7칸 소스로 매번 다시 그린다 (일~토)
     const head = $("cal-weekdays");
@@ -256,10 +245,18 @@
 
     grid.innerHTML = "";
 
-    // 오늘 주 + 다음 주 = 2주(14일)를 그린다
-    for (let i = 0; i < 14; i++) {
-      const cur = new Date(weekStart);
-      cur.setDate(weekStart.getDate() + i);
+    // 그 달 1일의 요일만큼 앞쪽 빈 칸을 채운다
+    const firstDow = new Date(viewYear, viewMonth, 1).getDay(); // 0=일
+    for (let i = 0; i < firstDow; i++) {
+      const blank = document.createElement("div");
+      blank.className = "cal-cell cal-blank";
+      grid.appendChild(blank);
+    }
+
+    // 그 달의 날짜 수만큼 칸을 그린다
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    for (let dnum = 1; dnum <= daysInMonth; dnum++) {
+      const cur = new Date(viewYear, viewMonth, dnum);
       const y = cur.getFullYear();
       const m = cur.getMonth();
       const d = cur.getDate();
@@ -307,19 +304,28 @@
       // 여러 기록이면 개수 배지
       const countBadge = list.length > 1 ? `<span class="cal-count">${list.length}</span>` : "";
 
-      // 하단 줄: 최고/최저 기온 (실제 저장값이 있을 때만)
-      const tempRow = withTemp
+      // 하단 줄: 최고/최저 기온 + 착용감(입은 느낌, 있으면 작게)
+      const tempPart = withTemp
         ? `<span class="cal-temp"><b>${Math.round(withTemp.tmax)}°</b><span class="cal-temp-min">${Math.round(withTemp.tmin)}°</span></span>`
         : "";
+      const withFeel = list.find((e) => e.memo);
+      const feelPart = withFeel
+        ? `<span class="cal-feel">${esc(withFeel.memo)}</span>`
+        : "";
+      const bottomRow = (tempPart || feelPart)
+        ? `<span class="cal-bottom">${tempPart}${feelPart}</span>`
+        : "";
 
-      cell.innerHTML = thumb + topRow + `<span class="cal-cell-body">${body}</span>` + tempRow + countBadge;
+      cell.innerHTML = thumb + topRow + `<span class="cal-cell-body">${body}</span>` + bottomRow + countBadge;
       cell.addEventListener("click", () => openModal(key));
       grid.appendChild(cell);
     }
   }
 
-  function gotoWeek(delta) {
-    weekStart.setDate(weekStart.getDate() + delta * 7);
+  function gotoMonth(delta) {
+    viewMonth += delta;
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    else if (viewMonth > 11) { viewMonth = 0; viewYear++; }
     renderCalendar();
   }
 
@@ -567,9 +573,15 @@
 
         const itemIds = selectedItemIds.slice();
 
-        // 모든 항목이 비어 있으면(설명·의류·사진 없음) 저장하지 않음
-        if (!memo && !itemIds.length && !photo) {
-          msg.textContent = "설명·의류·사진 중 하나 이상은 기록해 주세요.";
+        // 사진과 착용감(입은 느낌)은 필수
+        if (!photo) {
+          msg.textContent = "사진을 올려 주세요.";
+          msg.classList.add("error");
+          submitBtn.disabled = false;
+          return;
+        }
+        if (!memo) {
+          msg.textContent = "입어보니 어땠는지 선택해 주세요.";
           msg.classList.add("error");
           submitBtn.disabled = false;
           return;
@@ -669,10 +681,12 @@
 
   /* ---------- 주 이동/모달 이벤트 ---------- */
   function setupToolbar() {
-    $("cal-prev").addEventListener("click", () => gotoWeek(-2));
-    $("cal-next").addEventListener("click", () => gotoWeek(2));
+    $("cal-prev").addEventListener("click", () => gotoMonth(-1));
+    $("cal-next").addEventListener("click", () => gotoMonth(1));
     $("cal-today").addEventListener("click", () => {
-      weekStart = startOfWeek(new Date());
+      const now = new Date();
+      viewYear = now.getFullYear();
+      viewMonth = now.getMonth();
       renderCalendar();
     });
   }
@@ -704,7 +718,9 @@
 
   /* ---------- 초기화 ---------- */
   function init() {
-    weekStart = startOfWeek(new Date());
+    const now = new Date();
+    viewYear = now.getFullYear();
+    viewMonth = now.getMonth();
 
     fillRegionSelect();
     setupToolbar();

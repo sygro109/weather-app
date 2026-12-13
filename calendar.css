@@ -118,16 +118,34 @@
 .cal-wicon { font-size: 1.1rem; line-height: 1; }
 
 /* 하단: 최고/최저 기온 */
+/* 하단 줄: 기온 + 착용감 */
+.cal-bottom {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
 .cal-temp {
   display: flex;
   align-items: baseline;
   gap: 3px;
   font-size: 0.78rem;
   line-height: 1;
-  margin-top: 2px;
 }
 .cal-temp b { font-weight: 800; color: #d9532a; }
 .cal-temp-min { color: #2d7fd9; font-weight: 700; }
+/* 착용감(입은 느낌) 작은 칩 */
+.cal-feel {
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sub);
+  background: #eef2fb;
+  border-radius: 999px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
 
 /* 본문: 썸네일/+ 아이콘 영역 */
 .cal-cell-body {
@@ -161,15 +179,19 @@
     rgba(0, 0, 0, 0.55) 100%
   );
 }
-/* 사진이 있는 날: 날짜·날씨·기온을 사진 위에 흰 글씨로 */
+/* 사진이 있는 날: 날짜·날씨·기온·착용감을 사진 위에 흰 글씨로 */
 .cal-cell:has(.cal-thumb) .cal-cell-top,
-.cal-cell:has(.cal-thumb) .cal-temp { position: relative; z-index: 1; }
+.cal-cell:has(.cal-thumb) .cal-bottom { position: relative; z-index: 1; }
 .cal-cell:has(.cal-thumb) .cal-daynum,
 .cal-cell:has(.cal-thumb) .cal-wicon,
 .cal-cell:has(.cal-thumb) .cal-temp b,
 .cal-cell:has(.cal-thumb) .cal-temp-min {
   color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.cal-cell:has(.cal-thumb) .cal-feel {
+  color: #fff;
+  background: rgba(0, 0, 0, 0.4);
 }
 .cal-memo-mark { font-size: 1.8rem; }
 /* 기록 없는 날: + 추가 아이콘 (은은하게, hover 시 강조) */
