@@ -66,6 +66,18 @@
 .cal-wd--sun { color: #d5343a; }
 .cal-wd--sat { color: #2d63c9; }
 
+/* 달력 가로 스크롤 래퍼 (헤더+그리드를 함께 스크롤해 정렬 유지) */
+#panel-calendar { min-width: 0; }
+.cal-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.cal-scroll-inner { min-width: 0; }
+
 /* 날짜 그리드 */
 .cal-grid {
   display: grid;
@@ -75,7 +87,8 @@
 .cal-blank { background: transparent; border: 0; }
 .cal-cell {
   position: relative;
-  height: 180px;                /* 주간 뷰: 사진이 잘 보이도록 넉넉한 높이 */
+  aspect-ratio: 9 / 16;         /* 칸 비율 9:16 (세로가 긴 카드형) */
+  max-height: 280px;            /* 넓은 화면에서 너무 길어지지 않게 상한 */
   border: 1px solid var(--line);
   background: #fff;
   border-radius: 12px;
@@ -330,6 +343,8 @@
   .cal-hero { flex-direction: column; align-items: flex-start; }
   .cal-region-set { width: 100%; }
   .cal-region-select { width: 100%; }
-  .cal-grid, .cal-weekdays { gap: 5px; }
+  .cal-grid, .cal-weekdays { gap: 6px; }
   .cal-cell { padding: 4px; border-radius: 9px; }
+  /* 좁은 화면: 각 칸 최소 너비를 보장하고 래퍼를 가로 스크롤 */
+  .cal-scroll-inner { min-width: 640px; }
 }

@@ -286,9 +286,13 @@
         <button id="cal-today" class="cal-today-btn" type="button">오늘</button>
       </div>
 
-      <!-- 달력 그리드 -->
-      <div id="cal-weekdays" class="cal-weekdays"><span class="cal-wd cal-wd--sun">일</span><span class="cal-wd">월</span><span class="cal-wd">화</span><span class="cal-wd">수</span><span class="cal-wd">목</span><span class="cal-wd">금</span><span class="cal-wd cal-wd--sat">토</span></div>
-      <div id="cal-grid" class="cal-grid"></div>
+      <!-- 달력 그리드 (좁은 화면에서 가로 스크롤) -->
+      <div class="cal-scroll">
+        <div class="cal-scroll-inner">
+          <div id="cal-weekdays" class="cal-weekdays"><span class="cal-wd cal-wd--sun">일</span><span class="cal-wd">월</span><span class="cal-wd">화</span><span class="cal-wd">수</span><span class="cal-wd">목</span><span class="cal-wd">금</span><span class="cal-wd cal-wd--sat">토</span></div>
+          <div id="cal-grid" class="cal-grid"></div>
+        </div>
+      </div>
 
     </div><!-- /panel-calendar -->
 
