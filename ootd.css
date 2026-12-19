@@ -71,7 +71,7 @@
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
 }
-.drop-zone:hover { border-color: var(--brand); }
+.drop-zone:hover { border-color: var(--brand); background: var(--brand-dim, #eef2ff); }
 .drop-zone.dragover {
   border-color: var(--brand);
   background: var(--brand-dim, #eef2ff);
@@ -79,6 +79,23 @@
 .drop-zone-hint { font-size: 0.84rem; color: var(--sub); pointer-events: none; }
 .drop-zone .ootd-file { display: none; }
 .drop-zone .ootd-preview { margin-top: 12px; }
+
+/* 큰 드롭존: 카메라 아이콘 + 넉넉한 높이 (옷 추가 폼) */
+.drop-zone--lg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 112px;
+  padding: 24px 16px;
+}
+.drop-zone-ico {
+  font-size: 1.7rem;
+  line-height: 1;
+  opacity: 0.75;
+  pointer-events: none;
+}
 
 /* 날짜 선택 시 자동 조회된 날씨 표시 박스 */
 .ootd-weather-box {

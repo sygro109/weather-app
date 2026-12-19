@@ -56,37 +56,95 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 14px;
 }
+/* 세로형 카드: 큰 이미지(위) + 정보(아래) */
 .closet-item {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  flex-direction: column;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 16px;
   background: #fff;
   box-shadow: var(--shadow-sm);
-  padding: 12px;
+  padding: 0;
+  overflow: hidden;
   position: relative;
+  transition: box-shadow 0.15s, transform 0.1s;
 }
-.closet-thumb { flex: none; }
+.closet-item:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+
+/* 큰 정사각형 썸네일 영역 */
+.closet-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #f4f6fb;
+}
 .closet-thumb-img {
-  width: 64px;
-  height: 64px;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border-radius: 10px;
   background: #e9edf7;
   display: block;
 }
 .closet-thumb-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: 10px;
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
-  font-size: 1.8rem;
+  font-size: 3rem;
   color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
-.closet-item-body { flex: 1; min-width: 0; }
+
+/* ⋯ 더보기 버튼 + 드롭다운 메뉴 (이미지 우상단) */
+.closet-item-menu { position: absolute; top: 8px; right: 8px; }
+.closet-more {
+  border: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--sub);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  transition: 0.12s;
+}
+.closet-more:hover { background: #fff; color: var(--text, #222); }
+.closet-menu {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  min-width: 108px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 20;
+}
+.closet-menu button {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text, #333);
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.closet-menu button:hover { background: var(--soft); }
+.closet-menu .closet-del:hover { color: #d94a4a; }
+
+.closet-item-body { padding: 12px 13px 14px; min-width: 0; }
 .closet-item-name {
   font-size: 0.9rem;
   font-weight: 800;
@@ -119,29 +177,25 @@
   display: inline-block;
 }
 .warmth-dot.on { background: #ef8354; }
+/* 보온성 라벨 + 점 */
+.closet-warmth-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.closet-warmth-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--sub);
+}
 .closet-item-memo {
   font-size: 0.78rem;
   color: var(--sub);
-  margin-top: 6px;
+  margin-top: 8px;
   line-height: 1.4;
   word-break: break-word;
 }
-.closet-item-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: none;
-}
-.closet-edit, .closet-del {
-  border: 0;
-  background: transparent;
-  font-size: 0.9rem;
-  cursor: pointer;
-  padding: 3px 5px;
-  border-radius: 8px;
-  opacity: 0.65;
-}
-.closet-edit:hover, .closet-del:hover { opacity: 1; background: var(--soft); }
 
 /* 모달 폼 안의 색상·따뜻함 입력 */
 .label-optional { font-weight: 600; color: var(--sub); font-size: 0.8em; }
@@ -163,7 +217,67 @@
   justify-content: space-between;
   font-size: 0.74rem;
   color: var(--sub);
-  margin-top: 2px;
+  margin-top: 4px;
+}
+
+/* 따뜻함 1~5 단계 버튼 (숫자 버튼 + 아래 설명 텍스트) */
+.warmth-steps {
+  display: flex;
+  gap: 8px;
+}
+.warmth-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  transition: 0.12s;
+}
+/* 숫자 칩 (실제 버튼처럼 보이는 영역) */
+.warmth-step-num {
+  width: 100%;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--sub);
+  font-size: 1rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: 0.12s;
+}
+/* 아래 설명 텍스트 */
+.warmth-step-sub {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--sub);
+  line-height: 1;
+}
+.warmth-step:hover .warmth-step-num {
+  border-color: #ef8354;
+  color: #ef8354;
+}
+/* 선택된 단계: 주황 채움 + 아래 서브라벨 숨김(숫자 칩에 "N · 라벨"이 들어가므로) */
+.warmth-step.active .warmth-step-num {
+  background: #ef8354;
+  border-color: #ef8354;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(239, 131, 84, 0.35);
+}
+.warmth-step.active .warmth-step-sub { visibility: hidden; }
+
+/* 필수 표시 라벨 */
+.label-required {
+  font-weight: 700;
+  color: #ef8354;
+  font-size: 0.8em;
 }
 
 /* ── '내 옷으로 코디하기' (날씨 탭) ── */
@@ -265,5 +379,44 @@
 }
 .btn-mycoord-go:hover { opacity: 0.92; }
 
+/* ── 상단 히어로: 검색창 + 옷 추가 버튼 ── */
+.closet-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.closet-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 12px;
+  height: 42px;
+  min-width: 220px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.closet-search:focus-within {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-dim);
+}
+.closet-search-ico { font-size: 0.9rem; color: var(--sub); flex: none; }
+.closet-search-input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  width: 100%;
+  color: inherit;
+}
+.closet-search-input::placeholder { color: var(--sub); }
+
 @media (max-width: 920px) { .closet-item-grid { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 500px) { .closet-item-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .closet-hero-actions { width: 100%; }
+  .closet-search { flex: 1; min-width: 0; }
+}
+@media (max-width: 420px) { .closet-item-grid { grid-template-columns: 1fr; } }

@@ -1077,9 +1077,12 @@ function refreshWeather() {
 }
 
 // 5-3) 현재 위치(브라우저 Geolocation)로 조회
-function loadByGeolocation() {
+// opts.silent=true 이면 접속 시 자동 조회용: 실패/거부해도 빨간 에러를 띄우지 않고
+// 조용히 기존 '지역 선택' 화면으로 둔다 (사용자를 방해하지 않기 위함)
+function loadByGeolocation(opts = {}) {
+  const silent = opts.silent === true;
   if (!navigator.geolocation) {
-    setStatus("이 브라우저에서는 현재 위치를 쓸 수 없어요. 지역을 직접 선택해 주세요.", true);
+    if (!silent) setStatus("이 브라우저에서는 현재 위치를 쓸 수 없어요. 지역을 직접 선택해 주세요.", true);
     return;
   }
   setStatus("현재 위치를 확인하는 중...");
@@ -1088,6 +1091,7 @@ function loadByGeolocation() {
     (pos) => {
       const { latitude, longitude } = pos.coords;
       // 실제 날씨는 GPS 좌표로 조회하고, 이름표는 가장 가까운 시/도로 표시
+      // (좌표는 서버로 보내지 않고, 날씨 조회 API 호출에만 사용한다)
       const near = nearestProvince(latitude, longitude);
       $("geolocate").disabled = false;
       $("province").selectedIndex = 0; // 드롭다운 선택은 초기화(현재 위치 모드임을 명확히)
@@ -1095,6 +1099,11 @@ function loadByGeolocation() {
     },
     (err) => {
       $("geolocate").disabled = false;
+      if (silent) {
+        // 자동 조회 실패/거부: 사용자를 막지 않고 기본 안내만 유지
+        setStatus("지역을 선택하거나 현재 위치를 눌러 주세요.");
+        return;
+      }
       const msg =
         err.code === err.PERMISSION_DENIED
           ? "위치 권한이 거부되었어요. 지역을 직접 선택해 주세요."
@@ -1103,6 +1112,42 @@ function loadByGeolocation() {
     },
     { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
   );
+}
+
+// 접속 시 '한 번만' 자동으로 현재 위치 날씨를 띄운다 (프라이버시 존중)
+//  - 이미 권한이 허용된 사용자: 팝업 없이 바로 조회
+//  - 아직 안 물어본 사용자: 이 기기에서 처음 한 번만 권한 요청
+//  - 거부했거나 한 번 물어본 사용자: 다시 자동으로 띄우지 않음 (선택 존중)
+const GEO_AUTO_KEY = "weather-geo-auto-asked";
+async function maybeAutoLocate() {
+  if (!navigator.geolocation) return;
+
+  // 권한 상태를 확인할 수 있으면 상태에 따라 분기
+  if (navigator.permissions && navigator.permissions.query) {
+    try {
+      const status = await navigator.permissions.query({ name: "geolocation" });
+      if (status.state === "granted") {
+        // 이미 허용된 사용자: 팝업 없이 바로 조회
+        loadByGeolocation({ silent: true });
+        return;
+      }
+      if (status.state === "denied") {
+        // 사용자가 이전에 거부: 자동으로 다시 조르지 않음
+        return;
+      }
+      // state === "prompt": 아래 '처음 한 번' 로직으로
+    } catch {
+      // Permissions API 조회 실패 시에도 아래 폴백으로 처리
+    }
+  }
+
+  // 아직 권한 상태가 'prompt'이거나 확인 불가: 이 기기에서 처음 방문 때만 1회 요청
+  let asked = false;
+  try { asked = localStorage.getItem(GEO_AUTO_KEY) === "1"; } catch {}
+  if (asked) return; // 전에 이미 한 번 자동 요청했으면 다시 띄우지 않음
+
+  try { localStorage.setItem(GEO_AUTO_KEY, "1"); } catch {}
+  loadByGeolocation({ silent: true });
 }
 
 // 빠른 지역 칩: 현재 모드(국내/해외)의 자주 찾는 도시 몇 개
@@ -1183,13 +1228,16 @@ function init() {
   $("province").addEventListener("change", loadSelected);
   // 새로고침은 마지막으로 본 지역(선택 지역 또는 현재 위치)을 다시 조회
   $("refresh").addEventListener("click", refreshWeather);
-  // (숨은) 현재 위치 버튼도 호환 유지
-  $("geolocate").addEventListener("click", loadByGeolocation);
+  // (숨은) 현재 위치 버튼도 호환 유지 (click 이벤트가 opts로 넘어가지 않게 감싼다)
+  $("geolocate").addEventListener("click", () => loadByGeolocation());
   // 현재 날씨 공유 버튼
   $("share-weather").addEventListener("click", shareWeather);
   // 즐겨찾기 토글 버튼 + 저장된 목록 표시
   $("fav-toggle").addEventListener("click", toggleFavorite);
   renderFavorites();
+
+  // 접속 시 자동으로 현재 위치 날씨 띄우기 (권한·프라이버시 존중, 한 번만 요청)
+  maybeAutoLocate();
 }
 
 init();

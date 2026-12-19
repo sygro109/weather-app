@@ -26,6 +26,8 @@
 
   // 현재 종류 필터
   let catFilter = "all";
+  // 검색어 (이름·색상·메모 대상, 소문자 비교)
+  let searchQuery = "";
 
   /* ---------- 저장소 ---------- */
   function loadItems() {
@@ -94,8 +96,15 @@
     }
     if (emptyEl) emptyEl.hidden = true;
 
-    // 필터 적용
-    const shown = catFilter === "all" ? items : items.filter((it) => it.category === catFilter);
+    // 필터 적용 (종류 → 검색어 순)
+    let shown = catFilter === "all" ? items : items.filter((it) => it.category === catFilter);
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      shown = shown.filter((it) =>
+        [it.name, it.colorName, it.memo]
+          .some((v) => String(v || "").toLowerCase().includes(q))
+      );
+    }
 
     // 종류별로 묶기 (CATEGORIES 순서 유지)
     let html = "";
@@ -111,9 +120,11 @@
         </section>`;
     }
 
-    // 필터 결과가 비었을 때
+    // 필터/검색 결과가 비었을 때
     if (!html) {
-      html = `<p class="ootd-empty">이 종류에 등록된 옷이 없어요.</p>`;
+      html = q
+        ? `<p class="ootd-empty">‘${esc(searchQuery.trim())}’에 맞는 옷을 찾지 못했어요.</p>`
+        : `<p class="ootd-empty">이 종류에 등록된 옷이 없어요.</p>`;
     }
     groupsEl.innerHTML = html;
   }
@@ -132,46 +143,92 @@
       : `<span class="closet-thumb-icon" style="background:${esc(it.color || "#e9edf7")}">${cat.icon}</span>`;
 
     const colorName = it.colorName ? esc(it.colorName) : "";
+    const idEsc = esc(it.id);
 
     return `
-      <li class="closet-item" data-id="${esc(it.id)}">
-        <div class="closet-thumb">${thumb}</div>
+      <li class="closet-item" data-id="${idEsc}">
+        <div class="closet-thumb">
+          ${thumb}
+          <div class="closet-item-menu">
+            <button class="closet-more" type="button" data-id="${idEsc}" title="더보기" aria-label="더보기" aria-haspopup="true" aria-expanded="false">⋯</button>
+            <div class="closet-menu" role="menu" hidden>
+              <button class="closet-edit" type="button" role="menuitem" data-id="${idEsc}">✏️ 수정</button>
+              <button class="closet-del" type="button" role="menuitem" data-id="${idEsc}">🗑️ 삭제</button>
+            </div>
+          </div>
+        </div>
         <div class="closet-item-body">
           <p class="closet-item-name">${esc(it.name)}</p>
           <div class="closet-item-meta">
             ${colorName ? `<span class="closet-color-chip"><span class="closet-color-swatch" style="background:${esc(it.color || "#ccc")}"></span>${colorName}</span>` : ""}
+          </div>
+          <div class="closet-warmth-row">
+            <span class="closet-warmth-label">보온성</span>
             <span class="closet-warmth" title="따뜻함: ${warmthLabel}">${dots}</span>
           </div>
           ${it.memo ? `<p class="closet-item-memo">${esc(it.memo)}</p>` : ""}
         </div>
-        <div class="closet-item-actions">
-          <button class="closet-edit" type="button" data-id="${esc(it.id)}" title="수정">✏️</button>
-          <button class="closet-del" type="button" data-id="${esc(it.id)}" title="삭제">🗑️</button>
-        </div>
       </li>`;
   }
 
-  /* ---------- 카드 버튼 (수정·삭제, 이벤트 위임) ---------- */
+  /* ---------- 카드 버튼 (더보기 → 수정·삭제, 이벤트 위임) ---------- */
+  // 열려 있는 ⋯ 메뉴를 모두 닫는다
+  function closeAllItemMenus(except) {
+    document.querySelectorAll(".closet-item-menu.open").forEach((m) => {
+      if (m === except) return;
+      m.classList.remove("open");
+      const menu = m.querySelector(".closet-menu");
+      const more = m.querySelector(".closet-more");
+      if (menu) menu.hidden = true;
+      if (more) more.setAttribute("aria-expanded", "false");
+    });
+  }
+
   function setupItemActions() {
     const groupsEl = $("closet-groups");
     if (!groupsEl) return;
     groupsEl.addEventListener("click", (e) => {
+      // ⋯ 더보기: 해당 카드의 메뉴 토글
+      const moreBtn = e.target.closest(".closet-more");
+      if (moreBtn) {
+        const wrap = moreBtn.closest(".closet-item-menu");
+        const menu = wrap && wrap.querySelector(".closet-menu");
+        const willOpen = !(wrap && wrap.classList.contains("open"));
+        closeAllItemMenus(willOpen ? wrap : null);
+        if (wrap && menu) {
+          wrap.classList.toggle("open", willOpen);
+          menu.hidden = !willOpen;
+          moreBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        }
+        return;
+      }
+
       const editBtn = e.target.closest(".closet-edit");
       if (editBtn) {
+        closeAllItemMenus();
         openModal(editBtn.dataset.id);
         return;
       }
       const delBtn = e.target.closest(".closet-del");
       if (delBtn) {
+        closeAllItemMenus();
         if (!confirm("이 옷을 삭제할까요?")) return;
         const items = loadItems().filter((it) => String(it.id) !== String(delBtn.dataset.id));
         saveItems(items);
         render();
       }
     });
+
+    // 카드 바깥(또는 다른 곳)을 클릭하면 열린 메뉴 닫기
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".closet-item-menu")) closeAllItemMenus();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAllItemMenus();
+    });
   }
 
-  /* ---------- 종류 필터 ---------- */
+  /* ---------- 종류 필터 + 검색 ---------- */
   function setupFilters() {
     document.querySelectorAll(".closet-filter-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -181,6 +238,14 @@
         render();
       });
     });
+
+    const searchInput = $("closet-search");
+    if (searchInput) {
+      searchInput.addEventListener("input", () => {
+        searchQuery = searchInput.value;
+        render();
+      });
+    }
   }
 
   /* ---------- 모달 (추가·수정) ---------- */
@@ -204,9 +269,8 @@
         $("closet-name").value = item.name || "";
         $("closet-color").value = item.color || "#333333";
         $("closet-color-name").value = item.colorName || "";
-        $("closet-warmth").value = String(item.warmth || 3);
         $("closet-memo").value = item.memo || "";
-        updateWarmthLabel();
+        setWarmth(item.warmth || 3);
         // 수정 시 기존 사진은 모달 내 임시 보관 (새 사진 안 올리면 유지)
         pendingPhoto = item.photo || null;
         if (item.photo) {
@@ -218,8 +282,7 @@
     } else {
       title.textContent = "옷 추가";
       $("closet-edit-id").value = "";
-      $("closet-warmth").value = "3";
-      updateWarmthLabel();
+      setWarmth(3);
       pendingPhoto = null;
     }
 
@@ -244,9 +307,41 @@
   }
 
   /* ---------- 따뜻함 슬라이더 라벨 ---------- */
+  // 따뜻함 값(1~5)을 설정하고 단계 버튼·라벨을 갱신한다
+  function setWarmth(value) {
+    const v = Math.min(5, Math.max(1, Number(value) || 3));
+    const hidden = $("closet-warmth");
+    if (hidden) hidden.value = String(v);
+    document.querySelectorAll(".warmth-step").forEach((btn) => {
+      const n = Number(btn.dataset.warmth);
+      const on = n === v;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-checked", on ? "true" : "false");
+      // 선택된 버튼은 "숫자 · 라벨"(예: 3 · 보통), 나머지는 숫자만
+      const numEl = btn.querySelector(".warmth-step-num");
+      if (numEl) numEl.textContent = on ? `${n} · ${btn.dataset.label}` : String(n);
+    });
+    updateWarmthLabel();
+  }
+
   function updateWarmthLabel() {
     const v = Number($("closet-warmth").value) || 3;
     $("closet-warmth-label").textContent = WARMTH_LABELS[v] || "보통";
+  }
+
+  // 따뜻함 단계 버튼(1~5) 클릭/키보드 조작 연결
+  function setupWarmthSteps() {
+    const wrap = $("closet-warmth-steps");
+    if (!wrap) return;
+    wrap.addEventListener("click", (e) => {
+      const btn = e.target.closest(".warmth-step");
+      if (btn) setWarmth(btn.dataset.warmth);
+    });
+    wrap.addEventListener("keydown", (e) => {
+      const cur = Number($("closet-warmth").value) || 3;
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); setWarmth(cur + 1); }
+      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); setWarmth(cur - 1); }
+    });
   }
 
   /* ---------- 사진 미리보기 ---------- */
@@ -310,8 +405,6 @@
     const msg = $("closet-form-msg");
     const submitBtn = $("closet-submit");
 
-    $("closet-warmth").addEventListener("input", updateWarmthLabel);
-
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = $("closet-name").value.trim();
@@ -321,11 +414,18 @@
         return;
       }
 
+      // 사진은 필수 (새 파일 또는 수정 시 기존 사진 중 하나는 있어야 함)
+      const file = ($("closet-photo").files && $("closet-photo").files[0]) || droppedFile;
+      if (!file && !pendingPhoto) {
+        msg.textContent = "사진을 추가해 주세요. (필수)";
+        msg.classList.add("error");
+        return;
+      }
+
       submitBtn.disabled = true;
       msg.classList.remove("error");
 
       try {
-        const file = ($("closet-photo").files && $("closet-photo").files[0]) || droppedFile;
         let photo = pendingPhoto; // 수정 시 기존 사진 유지(새 파일 없을 때)
         if (file) {
           msg.textContent = "사진을 처리하는 중...";
@@ -498,6 +598,7 @@
     setupFilters();
     setupModal();
     setupPreview();
+    setupWarmthSteps();
     setupForm();
     setupItemActions();
     setupCoordButton();

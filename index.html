@@ -70,6 +70,15 @@
           <button id="geolocate" type="button" hidden>현재 위치</button>
         </section>
 
+        <!-- 한 줄 팁 (지역 선택 바로 아래로 이동) -->
+        <section id="tip" class="card tip-card" hidden>
+          <span class="tip-ico">💡</span>
+          <div>
+            <p class="tip-title">오늘의 한 줄 팁</p>
+            <p id="tip-text" class="tip-text">—</p>
+          </div>
+        </section>
+
         <!-- 현재 날씨 + 시간별 -->
         <section id="result" class="card" hidden>
           <div class="result-head">
@@ -112,15 +121,6 @@
           <!-- 미세먼지 수치(숨은 값, 뱃지 계산용 참조) -->
           <span id="air-pm25" hidden></span>
           <span id="air-pm10" hidden></span>
-        </section>
-
-        <!-- 한 줄 팁 -->
-        <section id="tip" class="card tip-card" hidden>
-          <span class="tip-ico">💡</span>
-          <div>
-            <p class="tip-title">오늘의 한 줄 팁</p>
-            <p id="tip-text" class="tip-text">—</p>
-          </div>
         </section>
 
       </div><!-- /col-left -->
@@ -229,7 +229,13 @@
           <h2 class="ootd-hero-title">내 옷장 👕</h2>
           <p class="ootd-hero-desc">가지고 있는 옷을 등록해 두면,<br>날씨에 맞는 코디를 추천받을 수 있어요.</p>
         </div>
-        <button id="closet-open" class="ootd-share-btn" type="button">+ 옷 추가</button>
+        <div class="closet-hero-actions">
+          <label class="closet-search">
+            <span class="closet-search-ico" aria-hidden="true">🔍</span>
+            <input id="closet-search" class="closet-search-input" type="search" placeholder="옷 검색…" aria-label="옷 검색" autocomplete="off">
+          </label>
+          <button id="closet-open" class="ootd-share-btn" type="button">+ 옷 추가</button>
+        </div>
       </section>
 
       <!-- 종류 필터 -->
@@ -326,8 +332,9 @@
           <p class="cal-form-hint"><b>사진</b>과 <b>입은 느낌</b>은 꼭 기록해 주세요. (착용 의류는 선택)</p>
           <div class="ootd-field">
             <span class="label">사진 <span class="label-optional">(필수)</span></span>
-            <label id="cal-drop" class="cal-drop">
-              <span class="cal-drop-hint">여기로 사진을 끌어다 놓거나 클릭해서 선택하세요</span>
+            <label id="cal-drop" class="drop-zone drop-zone--lg">
+              <span class="drop-zone-ico" aria-hidden="true">📷</span>
+              <span class="drop-zone-hint">여기로 사진을 끌어다 놓거나 클릭해서 선택하세요</span>
               <input id="cal-photo" class="ootd-file" type="file" accept="image/*">
               <img id="cal-preview" class="ootd-preview" alt="미리보기" hidden>
             </label>
@@ -375,8 +382,17 @@
             </select>
           </div>
           <div class="ootd-field">
+            <span class="label">사진 <span class="label-required">(필수)</span></span>
+            <label id="closet-drop" class="drop-zone drop-zone--lg">
+              <span class="drop-zone-ico" aria-hidden="true">📷</span>
+              <span class="drop-zone-hint">여기로 사진을 끌어다 놓거나 클릭해서 선택하세요</span>
+              <input id="closet-photo" class="ootd-file" type="file" accept="image/*">
+              <img id="closet-preview" class="ootd-preview" alt="미리보기" hidden>
+            </label>
+          </div>
+          <div class="ootd-field">
             <label for="closet-name" class="label">세부 항목</label>
-            <input id="closet-name" class="select" type="text" maxlength="40" placeholder="예: 검정 패딩, 흰 반팔티" required>
+            <input id="closet-name" class="select" type="text" maxlength="40" placeholder="예: 패딩, 반팔티" required>
           </div>
           <div class="ootd-field">
             <label for="closet-color" class="label">색상</label>
@@ -386,17 +402,25 @@
             </div>
           </div>
           <div class="ootd-field">
-            <label for="closet-warmth" class="label">따뜻함 정도: <span id="closet-warmth-label">보통</span></label>
-            <input id="closet-warmth" type="range" min="1" max="5" step="1" value="3" class="closet-warmth-input">
-            <div class="closet-warmth-scale"><span>얇음</span><span>두꺼움</span></div>
-          </div>
-          <div class="ootd-field">
-            <span class="label">사진 <span class="label-optional">(선택)</span></span>
-            <label id="closet-drop" class="drop-zone">
-              <span class="drop-zone-hint">여기로 사진을 끌어다 놓거나 클릭해서 선택하세요</span>
-              <input id="closet-photo" class="ootd-file" type="file" accept="image/*">
-              <img id="closet-preview" class="ootd-preview" alt="미리보기" hidden>
-            </label>
+            <span class="label">따뜻함 정도: <span id="closet-warmth-label">보통</span></span>
+            <div id="closet-warmth-steps" class="warmth-steps" role="radiogroup" aria-label="따뜻함 정도 (1=아주 얇음 ~ 5=아주 두꺼움)">
+              <button type="button" class="warmth-step" data-warmth="1" data-label="아주 얇음" role="radio" aria-checked="false" aria-label="1단계 아주 얇음">
+                <span class="warmth-step-num">1</span><span class="warmth-step-sub">아주 얇음</span>
+              </button>
+              <button type="button" class="warmth-step" data-warmth="2" data-label="얇음" role="radio" aria-checked="false" aria-label="2단계 얇음">
+                <span class="warmth-step-num">2</span><span class="warmth-step-sub">얇음</span>
+              </button>
+              <button type="button" class="warmth-step" data-warmth="3" data-label="보통" role="radio" aria-checked="false" aria-label="3단계 보통">
+                <span class="warmth-step-num">3</span><span class="warmth-step-sub">보통</span>
+              </button>
+              <button type="button" class="warmth-step" data-warmth="4" data-label="두꺼움" role="radio" aria-checked="false" aria-label="4단계 두꺼움">
+                <span class="warmth-step-num">4</span><span class="warmth-step-sub">두꺼움</span>
+              </button>
+              <button type="button" class="warmth-step" data-warmth="5" data-label="아주 두꺼움" role="radio" aria-checked="false" aria-label="5단계 아주 두꺼움">
+                <span class="warmth-step-num">5</span><span class="warmth-step-sub">아주 두꺼움</span>
+              </button>
+            </div>
+            <input id="closet-warmth" type="hidden" value="3">
           </div>
           <div class="ootd-field">
             <label for="closet-memo" class="label">메모 <span class="label-optional">(선택)</span></label>
@@ -436,7 +460,8 @@
           </div>
           <div class="ootd-field">
             <span class="label">사진</span>
-            <label id="ootd-drop" class="drop-zone">
+            <label id="ootd-drop" class="drop-zone drop-zone--lg">
+              <span class="drop-zone-ico" aria-hidden="true">📷</span>
               <span class="drop-zone-hint">여기로 사진을 끌어다 놓거나 클릭해서 선택하세요</span>
               <input id="ootd-photo" class="ootd-file" type="file" accept="image/*" required>
               <img id="ootd-preview" class="ootd-preview" alt="미리보기" hidden>

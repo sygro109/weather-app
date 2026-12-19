@@ -342,27 +342,7 @@
 /* 모달 폼: 기록 목록과 구분선 */
 .cal-form { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 10px; }
 
-/* 사진 드래그 앤 드롭 존 */
-.cal-drop {
-  display: block;
-  margin-top: 6px;
-  padding: 18px 14px;
-  border: 2px dashed var(--line);
-  border-radius: 12px;
-  background: var(--soft);
-  text-align: center;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-}
-.cal-drop:hover { border-color: var(--brand); }
-.cal-drop.dragover {
-  border-color: var(--brand);
-  background: var(--brand-dim, #eef2ff);
-}
-.cal-drop-hint { font-size: 0.84rem; color: var(--sub); pointer-events: none; }
-/* 드롭 존 안에서는 기본 파일 입력은 숨기고 라벨 클릭으로 연다 */
-.cal-drop .ootd-file { display: none; }
-.cal-drop .ootd-preview { margin-top: 12px; }
+/* 사진 드롭존은 공통 .drop-zone / .drop-zone--lg 스타일(ootd.css)을 사용 */
 
 @media (max-width: 680px) {
   .cal-hero { flex-direction: column; align-items: flex-start; }
