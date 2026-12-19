@@ -47,7 +47,23 @@
     }
     fillRegionFilter();
     render();
+    openSharedPostFromUrl();   // 공유 링크(?post=ID)로 들어왔으면 해당 글 바로 열기
   }
+
+  // 공유 링크 처리: URL에 ?post=ID 가 있으면 OOTD 탭을 열고 해당 글 상세를 띄운다
+  let sharedPostHandled = false;
+  function openSharedPostFromUrl() {
+    if (sharedPostHandled) return;         // 최초 1회만
+    const params = new URLSearchParams(location.search);
+    const postId = params.get("post");
+    if (!postId) return;
+    const post = postsCache.find((p) => String(p.id) === String(postId));
+    if (!post) return;                      // 아직 목록에 없으면 다음 로드 때
+    sharedPostHandled = true;
+    if (typeof window.switchMainTab === "function") window.switchMainTab("ootd");
+    openPostView(postId);                   // 해당 글 상세 모달 열기
+  }
+
   const MAX_WIDTH = 800;      // 사진 리사이즈 기준 가로폭(px)
   const JPEG_QUALITY = 0.8;
 
@@ -89,7 +105,8 @@
     const post = postsCache.find((p) => String(p.id) === String(id));
     if (!post) return;
     const text = `[오늘 뭐 입지?] ${post.region} ${post.weather || ""}\n"${post.review}"`;
-    const url = location.href;
+    // 글 ID를 붙인 링크 → 이 링크로 들어오면 OOTD 탭에서 해당 글로 바로 이동
+    const url = `${location.origin}${location.pathname}?tab=ootd&post=${encodeURIComponent(id)}`;
     const shareData = { title: "오늘 뭐 입지? OOTD", text, url };
 
     // 1) 기기 기본 공유 시트 (모바일·지원 브라우저) — 인스타/카톡 등으로 바로 보내기
@@ -366,17 +383,17 @@
         })();
         return;
       }
-      // 모바일 썸네일: 카드(사진)를 탭하면 상세 모달로 크게 보기
+      // 카드(사진)를 클릭/탭하면 상세 모달로 크게 보기 (데스크톱·모바일 공통)
       const card = e.target.closest(".ootd-card");
-      if (card && window.matchMedia("(max-width: 680px)").matches) {
+      if (card) {
         openPostView(card.dataset.id);
       }
     });
   }
 
-  // 게시글 상세 모달 열기 (모바일 썸네일 탭)
+  // 게시글 상세 모달 열기 (카드 클릭 또는 공유 링크 진입)
   function openPostView(id) {
-    const post = posts.find((p) => String(p.id) === String(id));
+    const post = postsCache.find((p) => String(p.id) === String(id));
     const modal = $("ootd-view-modal");
     const content = $("ootd-view-content");
     if (!post || !modal || !content) return;
