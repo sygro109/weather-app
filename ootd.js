@@ -364,8 +364,75 @@
             alert("삭제하지 못했어요: " + err.message);
           }
         })();
+        return;
+      }
+      // 모바일 썸네일: 카드(사진)를 탭하면 상세 모달로 크게 보기
+      const card = e.target.closest(".ootd-card");
+      if (card && window.matchMedia("(max-width: 680px)").matches) {
+        openPostView(card.dataset.id);
       }
     });
+  }
+
+  // 게시글 상세 모달 열기 (모바일 썸네일 탭)
+  function openPostView(id) {
+    const post = posts.find((p) => String(p.id) === String(id));
+    const modal = $("ootd-view-modal");
+    const content = $("ootd-view-content");
+    if (!post || !modal || !content) return;
+
+    const liked = hasLiked(post.id);
+    const likes = Number(post.likes) || 0;
+    const author = esc(post.author || "익명");
+    content.innerHTML = `
+      <div class="ootd-view-photo"><img src="${post.photo}" alt="착장 사진"></div>
+      <div class="ootd-view-author">
+        <span class="ootd-avatar" aria-hidden="true">🧑</span>
+        <div class="ootd-author-text">
+          <span class="ootd-card-author">${author}</span>
+          <span class="ootd-card-date">${esc(formatPostDate(post.date))}</span>
+        </div>
+      </div>
+      <p class="ootd-view-review">${esc(post.review)}</p>
+      <p class="ootd-view-weather">📍 ${esc(post.region || "")} · ${esc(post.weather || "")} ${esc(String(post.tempMax))}°/${esc(String(post.tempMin))}°</p>
+      <div class="ootd-view-actions">
+        <button class="ootd-like ${liked ? "liked" : ""}" type="button" data-id="${post.id}" aria-pressed="${liked}" title="좋아요">
+          ${liked ? "❤" : "🤍"} <span class="ootd-like-count">${likes}</span>
+        </button>
+        <button class="ootd-share" type="button" data-id="${post.id}" title="공유하기">🔗 공유</button>
+        <button class="ootd-del" type="button" data-id="${post.id}" title="삭제">🗑 삭제</button>
+      </div>`;
+
+    // 상세 모달 안의 좋아요/공유/삭제 처리
+    content.onclick = (ev) => {
+      const likeBtn = ev.target.closest(".ootd-like");
+      if (likeBtn) { toggleLike(likeBtn.dataset.id); closePostView(); return; }
+      const shareBtn = ev.target.closest(".ootd-share");
+      if (shareBtn) { sharePost(shareBtn.dataset.id); return; }
+      const delBtn = ev.target.closest(".ootd-del");
+      if (delBtn) {
+        if (!confirm("이 게시글을 삭제할까요?")) return;
+        (async () => {
+          try {
+            const res = await fetch(`${API_URL}?id=${encodeURIComponent(delBtn.dataset.id)}`, { method: "DELETE" });
+            if (!res.ok) throw new Error(`서버 응답 오류 (${res.status})`);
+            closePostView();
+            await refreshPosts();
+          } catch (err) {
+            alert("삭제하지 못했어요: " + err.message);
+          }
+        })();
+      }
+    };
+
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function closePostView() {
+    const modal = $("ootd-view-modal");
+    if (modal) modal.hidden = true;
+    document.body.style.overflow = "";
   }
 
   /* ---------- 필터 바 이벤트 ---------- */
@@ -628,9 +695,21 @@
     setupCardActions();
     setupFilters();
     modalCtrl = setupModal();
+    setupViewModal();
     fillRegionFilter();
     render();
     refreshPosts();   // 서버(AWS)에서 글 목록 불러오기
+  }
+
+  // 게시글 상세 모달 닫기(X 버튼·배경 클릭)
+  function setupViewModal() {
+    const modal = $("ootd-view-modal");
+    if (!modal) return;
+    const closeBtn = $("ootd-view-close");
+    if (closeBtn) closeBtn.addEventListener("click", closePostView);
+    modal.addEventListener("click", (e) => {
+      if (e.target.classList.contains("ootd-modal-backdrop")) closePostView();
+    });
   }
 
   if (document.readyState === "loading") {

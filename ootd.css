@@ -301,11 +301,51 @@
 
 @media (max-width: 920px) { .ootd-list { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 680px) {
-  .ootd-list { grid-template-columns: repeat(2, 1fr); }
   .ootd-hero { flex-direction: column; align-items: flex-start; }
   .ootd-share-btn { width: 100%; }
+  /* 모바일: 인스타처럼 3열 사진 썸네일 그리드 (본문·버튼은 숨기고 사진만) */
+  .ootd-list {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+  }
+  .ootd-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    cursor: pointer;
+  }
+  .ootd-card-img {
+    aspect-ratio: 1 / 1;   /* 썸네일은 정사각형 */
+    border-radius: 0;
+  }
+  .ootd-card-body { display: none; }  /* 썸네일만, 상세는 탭하면 모달로 */
+  .ootd-pin { display: none; }        /* 썸네일 위 지역 뱃지 숨김 */
 }
-@media (max-width: 400px) { .ootd-list { grid-template-columns: 1fr; } }
+
+/* ── 게시글 상세 모달 (모바일 썸네일 탭) ── */
+.ootd-view-photo img {
+  width: 100%;
+  border-radius: 12px;
+  display: block;
+  background: #e9edf7;
+  margin-bottom: 12px;
+}
+.ootd-view-author { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ootd-view-review { font-size: 0.98rem; font-weight: 600; margin: 0 0 6px; word-break: break-word; }
+.ootd-view-weather { font-size: 0.84rem; color: var(--sub); margin: 0 0 12px; }
+.ootd-view-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ootd-view-actions .ootd-like,
+.ootd-view-actions .ootd-share,
+.ootd-view-actions .ootd-del {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
 
 /* ── 작성 모달 ── */
 .ootd-modal {

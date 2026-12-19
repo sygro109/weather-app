@@ -452,6 +452,18 @@
       </div>
     </div>
 
+    <!-- 게시글 상세 모달 (모바일 썸네일 탭 시 크게 보기) -->
+    <div id="ootd-view-modal" class="ootd-modal" hidden>
+      <div class="ootd-modal-backdrop" data-close="1"></div>
+      <div class="ootd-modal-box ootd-view-box" role="dialog" aria-modal="true" aria-label="게시글 상세">
+        <div class="ootd-modal-head">
+          <h2 class="section-title">오늘의 코디</h2>
+          <button id="ootd-view-close" class="ootd-modal-close" type="button" aria-label="닫기">✕</button>
+        </div>
+        <div id="ootd-view-content"></div>
+      </div>
+    </div>
+
     <footer class="footer">
       <p>데이터 제공: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (API 키 불필요, 비상업 무료)</p>
     </footer>
