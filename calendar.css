@@ -48,6 +48,9 @@
   transition: 0.15s;
 }
 .cal-today-btn:hover { border-color: var(--brand); color: var(--brand); }
+/* 저장·공유 버튼은 '오늘' 옆에 붙도록 (오늘 버튼만 왼쪽 여백 auto) */
+#cal-save, #cal-share { margin-left: 0; }
+.cal-toolbar { flex-wrap: wrap; row-gap: 8px; }
 
 /* 요일 머리글 */
 .cal-weekdays {

@@ -689,7 +689,92 @@
       viewMonth = now.getMonth();
       renderCalendar();
     });
+
+    const saveBtn = $("cal-save");
+    if (saveBtn) saveBtn.addEventListener("click", () => saveCalendarImage());
+    const shareBtn = $("cal-share");
+    if (shareBtn) shareBtn.addEventListener("click", () => shareCalendarImage());
   }
+
+  // 캘린더(요일 머리글 + 날짜 그리드)를 이미지로 캡처해 Blob으로 반환
+  async function captureCalendar() {
+    if (typeof html2canvas !== "function") {
+      throw new Error("이미지 생성 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.");
+    }
+    const target = document.querySelector(".cal-scroll-inner");
+    if (!target) throw new Error("달력 화면을 찾지 못했어요.");
+    const canvas = await html2canvas(target, {
+      backgroundColor: "#ffffff",
+      scale: 2,                 // 선명하게
+      useCORS: true,
+      windowWidth: target.scrollWidth,
+    });
+    return await new Promise((resolve) =>
+      canvas.toBlob((b) => resolve(b), "image/png")
+    );
+  }
+
+  function calendarFileName() {
+    return `코디기록_${viewYear}-${pad2(viewMonth + 1)}.png`;
+  }
+
+  // 💾 이미지 저장 (다운로드)
+  async function saveCalendarImage() {
+    const btn = $("cal-save");
+    const old = btn ? btn.textContent : "";
+    try {
+      if (btn) { btn.disabled = true; btn.textContent = "저장 중..."; }
+      const blob = await captureCalendar();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = calendarFileName();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (err) {
+      alert(err.message || "이미지를 저장하지 못했어요.");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+  }
+
+  // 🔗 공유 (navigator.share로 이미지 파일 공유, 미지원 시 다운로드로 대체)
+  async function shareCalendarImage() {
+    const btn = $("cal-share");
+    const old = btn ? btn.textContent : "";
+    try {
+      if (btn) { btn.disabled = true; btn.textContent = "준비 중..."; }
+      const blob = await captureCalendar();
+      const file = new File([blob], calendarFileName(), { type: "image/png" });
+      const shareData = {
+        files: [file],
+        title: "나의 코디 기록",
+        text: `${viewYear}년 ${viewMonth + 1}월 코디 기록`,
+      };
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share(shareData);
+      } else {
+        // 파일 공유 미지원: 다운로드로 대체
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = calendarFileName();
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        alert("이 브라우저는 바로 공유를 지원하지 않아 이미지를 저장했어요. 저장된 사진을 SNS에 올려 주세요.");
+      }
+    } catch (err) {
+      // 사용자가 공유를 취소한 경우(AbortError)는 조용히 넘어감
+      if (err && err.name !== "AbortError") alert(err.message || "공유하지 못했어요.");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+  }
+
   function setupModal() {
     const modal = $("cal-modal");
     $("cal-close").addEventListener("click", closeModal);
