@@ -84,6 +84,33 @@
     render();
   }
 
+  /* ---------- 게시글 공유 (기기 기본 공유 → 실패 시 링크 복사) ---------- */
+  async function sharePost(id) {
+    const post = postsCache.find((p) => String(p.id) === String(id));
+    if (!post) return;
+    const text = `[오늘 뭐 입지?] ${post.region} ${post.weather || ""}\n"${post.review}"`;
+    const url = location.href;
+    const shareData = { title: "오늘 뭐 입지? OOTD", text, url };
+
+    // 1) 기기 기본 공유 시트 (모바일·지원 브라우저) — 인스타/카톡 등으로 바로 보내기
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return; // 사용자가 취소한 경우
+        // 그 외 실패는 아래 복사로 폴백
+      }
+    }
+    // 2) 미지원 환경(일부 데스크톱): 클립보드에 내용+링크 복사
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      alert("공유 내용을 복사했어요. 원하는 앱에 붙여넣어 공유하세요!");
+    } catch {
+      alert("이 브라우저에서는 공유를 지원하지 않아요. 주소창의 링크를 복사해 공유해 주세요.");
+    }
+  }
+
   // 시/도 대표 좌표 (날씨 탭 app.js의 PROVINCES와 동일)
   const REGIONS = [
     { name: "서울특별시",     lat: 37.5663, lon: 126.9779 },
@@ -288,6 +315,7 @@
                 <button class="ootd-like ${liked ? "liked" : ""}" type="button" data-id="${p.id}" aria-pressed="${liked}" title="좋아요">
                   ${liked ? "❤️" : "🤍"} <span class="ootd-like-count">${likes}</span>
                 </button>
+                <button class="ootd-share" type="button" data-id="${p.id}" title="공유하기">🔗</button>
                 <button class="ootd-del" type="button" data-id="${p.id}" title="삭제">🗑️</button>
               </div>
             </div>
@@ -316,6 +344,11 @@
       const likeBtn = e.target.closest(".ootd-like");
       if (likeBtn) {
         toggleLike(likeBtn.dataset.id);
+        return;
+      }
+      const shareBtn = e.target.closest(".ootd-share");
+      if (shareBtn) {
+        sharePost(shareBtn.dataset.id);
         return;
       }
       const delBtn = e.target.closest(".ootd-del");
