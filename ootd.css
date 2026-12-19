@@ -288,6 +288,16 @@
   opacity: 0.6;
 }
 .ootd-del:hover { opacity: 1; background: #f3f4f6; }
+.ootd-share {
+  border: 0;
+  background: transparent;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 8px;
+  opacity: 0.6;
+}
+.ootd-share:hover { opacity: 1; background: #eef4ff; }
 
 @media (max-width: 920px) { .ootd-list { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 680px) {
